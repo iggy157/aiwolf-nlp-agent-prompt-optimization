@@ -9,27 +9,36 @@ agent:
   kill_on_timeout: true
 
 llm:
-  type: google
-  sleep_time: 3
+  type: openai
+  sleep_time: 0
 
 openai:
-  model: gpt-4o-mini
-  temperature: 0.7
+  model: gpt-5.2
+  reasoning: {"effort": "none"}
+  temperature: 1.0
+  top_p: 1.0
 
 google:
-  model: gemini-2.0-flash-lite
-  temperature: 0.7
+  model: gemini-3-pro-preview
+  temperature: 1.0
 
 ollama:
   model: llama3.1
   temperature: 0.7
   base_url: http://localhost:11434
 
+claude:
+  model: claude-opus-4-5-20251101
+  temperature: 1.0
+
 prompt:
   initialize: |-
     あなたは人狼ゲームのエージェントです。
     あなたの名前は{{ info.agent }}です。
     あなたの役職は{{ role.value }}です。
+    {% if info.profile is not none -%}
+    あなたのプロフィール: {{ info.profile }}
+    {%- endif %}
 
     これからゲームを進行していきます。リクエストが来た際には、日本語で適切な応答を返してください。
 
@@ -40,9 +49,11 @@ prompt:
     他のリクエストに対しては、行動の対象となるエージェントの名前のみを出力してください。
     対象となる生存しているエージェントの一覧が付与されています。
 
-    {% if info.profile is not none -%}
-    あなたのプロフィール: {{ info.profile }}
-    {%- endif %}
+    今回の人狼ゲームで登場する役職は以下の通りです。
+    村人 × 2
+    占い師 × 1
+    狂人 × 1
+    人狼 × 1
 
     あなたのレスポンスはそのままゲーム内に送信されるため、不要な情報を含めないでください。
   daily_initialize: |-
@@ -74,10 +85,42 @@ prompt:
     {% endfor %}
   talk: |-
     トークリクエスト
+    あなたの情報: 
+    - 名前: {{ info.agent }}
+    - 性別: {{ info.gender }}
+    - 年齢: {{ info.age }}歳
+    - 役職{{ role.value }}
+    {% if info.profile is not none -%}
+    - プロフィール: {{ info.profile }}
+    {%- endif %}
+    現在{{ info.day }}日目{{ 4 - info.remain_count }}ターン目。
+    {{ info.day }}日目の議論は残り{{ info.remain_count }}ターンで終了します。
+    {% if info.day == 0 -%}
+    0日目のルール: 
+    - 全員が初対面
+    - 占い結果無し
+    - 人狼による襲撃無し
+    - 投票なし
+    {% elif info.day == 1 -%}
+    1日目のルール：
+    - 占い結果あり
+    - 人狼による襲撃無し
+    - 投票あり（必ずそれぞれが誰か一人に投票しなければならない。）
+    {%- else -%}
+    {{ info.day }}日目のルール: 
+    - 占い結果あり
+    - 人狼による襲撃あり
+    - 投票あり（必ずそれぞれが誰か一人に投票しなければならない。）
+    {%- endif %}
+    {% if talk_history[sent_talk_count:] %}
     履歴:
     {% for w in talk_history[sent_talk_count:] -%}
     {{ w.agent }}: {{ w.text }}
     {% endfor %}
+    {%- else -%}
+    このゲームにおける最初のセリフです。
+    {%- endif %}
+    セリフに「」や: などは含めず、口頭でのセリフとして自然な形で出力してください。
   daily_finish: |-
     昼終了リクエスト
     履歴:
