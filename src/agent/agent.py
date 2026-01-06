@@ -12,6 +12,7 @@ from pathlib import Path
 from time import sleep
 from typing import TYPE_CHECKING, Any, ParamSpec, TypeVar
 
+import yaml
 from dotenv import load_dotenv
 from jinja2 import Template
 from langchain_core.messages import AIMessage, HumanMessage
@@ -30,6 +31,8 @@ from aiwolf_nlp_common.packet import Info, Packet, Request, Role, Setting, Statu
 
 from utils.agent_logger import AgentLogger
 from utils.stoppable_thread import StoppableThread
+from prompt.prompt_manager import PromptManager
+from prompt.history_manager import HistoryManager
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -77,6 +80,27 @@ class Agent:
         self.llm_message_history: list[BaseMessage] = []
 
         load_dotenv(Path(__file__).parent.joinpath("./../../config/.env"))
+
+        # Load profiles from config/profiles.yml
+        self.profiles: dict[str, dict[str, Any]] = {}
+        profiles_path = Path(__file__).parent.parent.parent / "config" / "profiles.yml"
+        if profiles_path.exists():
+            with profiles_path.open(encoding="utf-8") as f:
+                profiles_data = yaml.safe_load(f) or {}
+            # Convert list to dict keyed by name for easy lookup
+            for profile in profiles_data.get("profiles", []):
+                self.profiles[profile["name"]] = profile
+
+        # Initialize PromptManager if enabled
+        self.prompt_manager: PromptManager | None = None
+        if config.get("prompt_builder", {}).get("enabled", False):
+            self.prompt_manager = PromptManager(
+                config=config,
+                base_dir=Path(__file__).parent.parent.parent,
+            )
+
+        # Initialize HistoryManager for AgentBench-style message management
+        self.history_manager = HistoryManager(config)
 
     @staticmethod
     def timeout(func: Callable[P, T]) -> Callable[P, T]:
@@ -149,6 +173,7 @@ class Agent:
             self.talk_history: list[Talk] = []
             self.whisper_history: list[Talk] = []
             self.llm_message_history: list[BaseMessage] = []
+            self.history_manager.reset()
         self.agent_logger.logger.debug(packet)
 
     def get_alive_agents(self) -> list[str]:
@@ -168,6 +193,11 @@ class Agent:
 
         LLMにメッセージを送信して応答を取得する.
 
+        HistoryManagerが有効な場合:
+        - u0（initialize）はpinned（固定）としてタグ付け
+        - talkメッセージはトリム対象
+        - 予算超過時はtalkのみ削除しNOTICEをu0に追記
+
         Args:
             request (Request | None): The request type to process / 処理するリクエストタイプ
 
@@ -176,9 +206,22 @@ class Agent:
         """
         if request is None:
             return None
-        if request.lower() not in self.config["prompt"]:
-            return None
-        prompt = self.config["prompt"][request.lower()]
+
+        request_key = request.lower()
+
+        # Use PromptBuilder if enabled for this request type (e.g., "talk")
+        if self.prompt_manager and request_key in self.prompt_manager.targets:
+            prompt_template = self.prompt_manager.get_template(request_key)
+            if prompt_template is None:
+                # Fallback to config if builder returns None
+                if request_key not in self.config["prompt"]:
+                    return None
+                prompt_template = self.config["prompt"][request_key]
+        else:
+            if request_key not in self.config["prompt"]:
+                return None
+            prompt_template = self.config["prompt"][request_key]
+
         if float(self.config["llm"]["sleep_time"]) > 0:
             sleep(float(self.config["llm"]["sleep_time"]))
         key = {
@@ -189,16 +232,61 @@ class Agent:
             "role": self.role,
             "sent_talk_count": self.sent_talk_count,
             "sent_whisper_count": self.sent_whisper_count,
+            "profiles": self.profiles,
         }
-        template: Template = Template(prompt)
+        template: Template = Template(prompt_template)
         prompt = template.render(**key).strip()
         if self.llm_model is None:
             self.agent_logger.logger.error("LLM is not initialized")
             return None
         try:
-            self.llm_message_history.append(HumanMessage(content=prompt))
-            response = (self.llm_model | StrOutputParser()).invoke(self.llm_message_history)
-            self.llm_message_history.append(AIMessage(content=response))
+            human_message = HumanMessage(content=prompt)
+
+            # Use HistoryManager if enabled
+            if self.history_manager.enabled:
+                # Handle u0 (initialize) specially
+                if request_key == "initialize":
+                    if not self.history_manager.has_u0():
+                        # First initialize: set as u0 (pinned)
+                        self.history_manager.set_u0(human_message, request_type="initialize")
+                    else:
+                        # Subsequent initialize: treat as normal (non-pinned)
+                        self.history_manager.add_message(
+                            message=human_message,
+                            request_type=request_key,
+                            is_pinned=False,
+                        )
+                else:
+                    # Normal message: add without pinning
+                    self.history_manager.add_message(
+                        message=human_message,
+                        request_type=request_key,
+                        is_pinned=False,
+                    )
+
+                # Build inference messages with trimming
+                inference_messages = self.history_manager.build_inference_messages()
+
+                # Invoke LLM with trimmed messages
+                response = (self.llm_model | StrOutputParser()).invoke(inference_messages)
+
+                # Add AI response to history
+                ai_message = AIMessage(content=response)
+                self.history_manager.add_message(
+                    message=ai_message,
+                    request_type=request_key,
+                    is_pinned=False,
+                )
+
+                # Also maintain legacy history for compatibility
+                self.llm_message_history.append(human_message)
+                self.llm_message_history.append(ai_message)
+            else:
+                # Legacy behavior: use simple message history
+                self.llm_message_history.append(human_message)
+                response = (self.llm_model | StrOutputParser()).invoke(self.llm_message_history)
+                self.llm_message_history.append(AIMessage(content=response))
+
             self.agent_logger.logger.info(["LLM", prompt, response])
         except Exception:
             self.agent_logger.logger.exception("Failed to send message to LLM")
@@ -228,30 +316,44 @@ class Agent:
         model_type = str(self.config["llm"]["type"])
         match model_type:
             case "openai":
+                openai_config = self.config["openai"]
+                openai_kwargs: dict[str, Any] = {}
+                # Add reasoning parameter if specified (for o1/o3 models)
+                if "reasoning" in openai_config:
+                    openai_kwargs["reasoning"] = openai_config["reasoning"]
                 self.llm_model = ChatOpenAI(
-                    model=str(self.config["openai"]["model"]),
-                    temperature=float(self.config["openai"]["temperature"]),
+                    model=str(openai_config["model"]),
+                    temperature=float(openai_config["temperature"]),
+                    top_p=float(openai_config.get("top_p", 1.0)),
                     api_key=SecretStr(os.environ["OPENAI_API_KEY"]),
+                    model_kwargs=openai_kwargs if openai_kwargs else None,
                 )
             case "google":
+                google_config = self.config["google"]
                 self.llm_model = ChatGoogleGenerativeAI(
-                    model=str(self.config["google"]["model"]),
-                    temperature=float(self.config["google"]["temperature"]),
+                    model=str(google_config["model"]),
+                    temperature=float(google_config["temperature"]),
+                    top_p=float(google_config.get("top_p", 1.0)),
                     vertexai=True,
                 )
             case "ollama":
+                ollama_config = self.config["ollama"]
                 self.llm_model = ChatOllama(
-                    model=str(self.config["ollama"]["model"]),
-                    temperature=float(self.config["ollama"]["temperature"]),
-                    base_url=str(self.config["ollama"]["base_url"]),
+                    model=str(ollama_config["model"]),
+                    temperature=float(ollama_config["temperature"]),
+                    top_p=float(ollama_config.get("top_p", 1.0)),
+                    base_url=str(ollama_config["base_url"]),
                 )
             case "claude":
+                claude_config = self.config["claude"]
                 self.llm_model = ChatAnthropic(
-                    model_name=str(self.config["claude"]["model"]),
+                    model_name=str(claude_config["model"]),
+                    temperature=float(claude_config["temperature"]),
+                    top_p=float(claude_config.get("top_p", 1.0)),
                     timeout=None,
                     stop=None,
                     api_key=SecretStr(os.environ["CLAUDE_API_KEY"]),
-                )            
+                )
             case _:
                 raise ValueError(model_type, "Unknown LLM type")
         self.llm_model = self.llm_model

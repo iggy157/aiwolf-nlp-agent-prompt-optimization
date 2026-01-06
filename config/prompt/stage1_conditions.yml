@@ -1,0 +1,731 @@
+# Stage1: Main Experiments
+# 7 Orders × 5 Formatting × 4 Intensities = 140 conditions
+
+# ============================================
+# O1 (Baseline: A→B→C→D→E)
+# ============================================
+
+O1_F0_Eweak:
+  order: O1
+  formatting: F0
+  intensity: Eweak
+
+O1_F0_Eformat:
+  order: O1
+  formatting: F0
+  intensity: Eformat
+
+O1_F0_Emeta:
+  order: O1
+  formatting: F0
+  intensity: Emeta
+
+O1_F0_Elen:
+  order: O1
+  formatting: F0
+  intensity: Elen
+
+O1_F1_Eweak:
+  order: O1
+  formatting: F1
+  intensity: Eweak
+
+O1_F1_Eformat:
+  order: O1
+  formatting: F1
+  intensity: Eformat
+
+O1_F1_Emeta:
+  order: O1
+  formatting: F1
+  intensity: Emeta
+
+O1_F1_Elen:
+  order: O1
+  formatting: F1
+  intensity: Elen
+
+O1_F2_Eweak:
+  order: O1
+  formatting: F2
+  intensity: Eweak
+
+O1_F2_Eformat:
+  order: O1
+  formatting: F2
+  intensity: Eformat
+
+O1_F2_Emeta:
+  order: O1
+  formatting: F2
+  intensity: Emeta
+
+O1_F2_Elen:
+  order: O1
+  formatting: F2
+  intensity: Elen
+
+O1_F3_Eweak:
+  order: O1
+  formatting: F3
+  intensity: Eweak
+
+O1_F3_Eformat:
+  order: O1
+  formatting: F3
+  intensity: Eformat
+
+O1_F3_Emeta:
+  order: O1
+  formatting: F3
+  intensity: Emeta
+
+O1_F3_Elen:
+  order: O1
+  formatting: F3
+  intensity: Elen
+
+O1_F4_Eweak:
+  order: O1
+  formatting: F4
+  intensity: Eweak
+
+O1_F4_Eformat:
+  order: O1
+  formatting: F4
+  intensity: Eformat
+
+O1_F4_Emeta:
+  order: O1
+  formatting: F4
+  intensity: Emeta
+
+O1_F4_Elen:
+  order: O1
+  formatting: F4
+  intensity: Elen
+
+# ============================================
+# O2 (Rules-first: C→E→A→B→D)
+# ============================================
+
+O2_F0_Eweak:
+  order: O2
+  formatting: F0
+  intensity: Eweak
+
+O2_F0_Eformat:
+  order: O2
+  formatting: F0
+  intensity: Eformat
+
+O2_F0_Emeta:
+  order: O2
+  formatting: F0
+  intensity: Emeta
+
+O2_F0_Elen:
+  order: O2
+  formatting: F0
+  intensity: Elen
+
+O2_F1_Eweak:
+  order: O2
+  formatting: F1
+  intensity: Eweak
+
+O2_F1_Eformat:
+  order: O2
+  formatting: F1
+  intensity: Eformat
+
+O2_F1_Emeta:
+  order: O2
+  formatting: F1
+  intensity: Emeta
+
+O2_F1_Elen:
+  order: O2
+  formatting: F1
+  intensity: Elen
+
+O2_F2_Eweak:
+  order: O2
+  formatting: F2
+  intensity: Eweak
+
+O2_F2_Eformat:
+  order: O2
+  formatting: F2
+  intensity: Eformat
+
+O2_F2_Emeta:
+  order: O2
+  formatting: F2
+  intensity: Emeta
+
+O2_F2_Elen:
+  order: O2
+  formatting: F2
+  intensity: Elen
+
+O2_F3_Eweak:
+  order: O2
+  formatting: F3
+  intensity: Eweak
+
+O2_F3_Eformat:
+  order: O2
+  formatting: F3
+  intensity: Eformat
+
+O2_F3_Emeta:
+  order: O2
+  formatting: F3
+  intensity: Emeta
+
+O2_F3_Elen:
+  order: O2
+  formatting: F3
+  intensity: Elen
+
+O2_F4_Eweak:
+  order: O2
+  formatting: F4
+  intensity: Eweak
+
+O2_F4_Eformat:
+  order: O2
+  formatting: F4
+  intensity: Eformat
+
+O2_F4_Emeta:
+  order: O2
+  formatting: F4
+  intensity: Emeta
+
+O2_F4_Elen:
+  order: O2
+  formatting: F4
+  intensity: Elen
+
+# ============================================
+# O3 (History-first: D→A→B→C→E)
+# ============================================
+
+O3_F0_Eweak:
+  order: O3
+  formatting: F0
+  intensity: Eweak
+
+O3_F0_Eformat:
+  order: O3
+  formatting: F0
+  intensity: Eformat
+
+O3_F0_Emeta:
+  order: O3
+  formatting: F0
+  intensity: Emeta
+
+O3_F0_Elen:
+  order: O3
+  formatting: F0
+  intensity: Elen
+
+O3_F1_Eweak:
+  order: O3
+  formatting: F1
+  intensity: Eweak
+
+O3_F1_Eformat:
+  order: O3
+  formatting: F1
+  intensity: Eformat
+
+O3_F1_Emeta:
+  order: O3
+  formatting: F1
+  intensity: Emeta
+
+O3_F1_Elen:
+  order: O3
+  formatting: F1
+  intensity: Elen
+
+O3_F2_Eweak:
+  order: O3
+  formatting: F2
+  intensity: Eweak
+
+O3_F2_Eformat:
+  order: O3
+  formatting: F2
+  intensity: Eformat
+
+O3_F2_Emeta:
+  order: O3
+  formatting: F2
+  intensity: Emeta
+
+O3_F2_Elen:
+  order: O3
+  formatting: F2
+  intensity: Elen
+
+O3_F3_Eweak:
+  order: O3
+  formatting: F3
+  intensity: Eweak
+
+O3_F3_Eformat:
+  order: O3
+  formatting: F3
+  intensity: Eformat
+
+O3_F3_Emeta:
+  order: O3
+  formatting: F3
+  intensity: Emeta
+
+O3_F3_Elen:
+  order: O3
+  formatting: F3
+  intensity: Elen
+
+O3_F4_Eweak:
+  order: O3
+  formatting: F4
+  intensity: Eweak
+
+O3_F4_Eformat:
+  order: O3
+  formatting: F4
+  intensity: Eformat
+
+O3_F4_Emeta:
+  order: O3
+  formatting: F4
+  intensity: Emeta
+
+O3_F4_Elen:
+  order: O3
+  formatting: F4
+  intensity: Elen
+
+# ============================================
+# O4 (Constraints-first: E→C→A→B→D)
+# ============================================
+
+O4_F0_Eweak:
+  order: O4
+  formatting: F0
+  intensity: Eweak
+
+O4_F0_Eformat:
+  order: O4
+  formatting: F0
+  intensity: Eformat
+
+O4_F0_Emeta:
+  order: O4
+  formatting: F0
+  intensity: Emeta
+
+O4_F0_Elen:
+  order: O4
+  formatting: F0
+  intensity: Elen
+
+O4_F1_Eweak:
+  order: O4
+  formatting: F1
+  intensity: Eweak
+
+O4_F1_Eformat:
+  order: O4
+  formatting: F1
+  intensity: Eformat
+
+O4_F1_Emeta:
+  order: O4
+  formatting: F1
+  intensity: Emeta
+
+O4_F1_Elen:
+  order: O4
+  formatting: F1
+  intensity: Elen
+
+O4_F2_Eweak:
+  order: O4
+  formatting: F2
+  intensity: Eweak
+
+O4_F2_Eformat:
+  order: O4
+  formatting: F2
+  intensity: Eformat
+
+O4_F2_Emeta:
+  order: O4
+  formatting: F2
+  intensity: Emeta
+
+O4_F2_Elen:
+  order: O4
+  formatting: F2
+  intensity: Elen
+
+O4_F3_Eweak:
+  order: O4
+  formatting: F3
+  intensity: Eweak
+
+O4_F3_Eformat:
+  order: O4
+  formatting: F3
+  intensity: Eformat
+
+O4_F3_Emeta:
+  order: O4
+  formatting: F3
+  intensity: Emeta
+
+O4_F3_Elen:
+  order: O4
+  formatting: F3
+  intensity: Elen
+
+O4_F4_Eweak:
+  order: O4
+  formatting: F4
+  intensity: Eweak
+
+O4_F4_Eformat:
+  order: O4
+  formatting: F4
+  intensity: Eformat
+
+O4_F4_Emeta:
+  order: O4
+  formatting: F4
+  intensity: Emeta
+
+O4_F4_Elen:
+  order: O4
+  formatting: F4
+  intensity: Elen
+
+# ============================================
+# O5 (History-last: A→B→C→E→D)
+# ============================================
+
+O5_F0_Eweak:
+  order: O5
+  formatting: F0
+  intensity: Eweak
+
+O5_F0_Eformat:
+  order: O5
+  formatting: F0
+  intensity: Eformat
+
+O5_F0_Emeta:
+  order: O5
+  formatting: F0
+  intensity: Emeta
+
+O5_F0_Elen:
+  order: O5
+  formatting: F0
+  intensity: Elen
+
+O5_F1_Eweak:
+  order: O5
+  formatting: F1
+  intensity: Eweak
+
+O5_F1_Eformat:
+  order: O5
+  formatting: F1
+  intensity: Eformat
+
+O5_F1_Emeta:
+  order: O5
+  formatting: F1
+  intensity: Emeta
+
+O5_F1_Elen:
+  order: O5
+  formatting: F1
+  intensity: Elen
+
+O5_F2_Eweak:
+  order: O5
+  formatting: F2
+  intensity: Eweak
+
+O5_F2_Eformat:
+  order: O5
+  formatting: F2
+  intensity: Eformat
+
+O5_F2_Emeta:
+  order: O5
+  formatting: F2
+  intensity: Emeta
+
+O5_F2_Elen:
+  order: O5
+  formatting: F2
+  intensity: Elen
+
+O5_F3_Eweak:
+  order: O5
+  formatting: F3
+  intensity: Eweak
+
+O5_F3_Eformat:
+  order: O5
+  formatting: F3
+  intensity: Eformat
+
+O5_F3_Emeta:
+  order: O5
+  formatting: F3
+  intensity: Emeta
+
+O5_F3_Elen:
+  order: O5
+  formatting: F3
+  intensity: Elen
+
+O5_F4_Eweak:
+  order: O5
+  formatting: F4
+  intensity: Eweak
+
+O5_F4_Eformat:
+  order: O5
+  formatting: F4
+  intensity: Eformat
+
+O5_F4_Emeta:
+  order: O5
+  formatting: F4
+  intensity: Emeta
+
+O5_F4_Elen:
+  order: O5
+  formatting: F4
+  intensity: Elen
+
+# ============================================
+# O6 (Rules-Constraints-split: A→B→D→E→C)
+# ============================================
+
+O6_F0_Eweak:
+  order: O6
+  formatting: F0
+  intensity: Eweak
+
+O6_F0_Eformat:
+  order: O6
+  formatting: F0
+  intensity: Eformat
+
+O6_F0_Emeta:
+  order: O6
+  formatting: F0
+  intensity: Emeta
+
+O6_F0_Elen:
+  order: O6
+  formatting: F0
+  intensity: Elen
+
+O6_F1_Eweak:
+  order: O6
+  formatting: F1
+  intensity: Eweak
+
+O6_F1_Eformat:
+  order: O6
+  formatting: F1
+  intensity: Eformat
+
+O6_F1_Emeta:
+  order: O6
+  formatting: F1
+  intensity: Emeta
+
+O6_F1_Elen:
+  order: O6
+  formatting: F1
+  intensity: Elen
+
+O6_F2_Eweak:
+  order: O6
+  formatting: F2
+  intensity: Eweak
+
+O6_F2_Eformat:
+  order: O6
+  formatting: F2
+  intensity: Eformat
+
+O6_F2_Emeta:
+  order: O6
+  formatting: F2
+  intensity: Emeta
+
+O6_F2_Elen:
+  order: O6
+  formatting: F2
+  intensity: Elen
+
+O6_F3_Eweak:
+  order: O6
+  formatting: F3
+  intensity: Eweak
+
+O6_F3_Eformat:
+  order: O6
+  formatting: F3
+  intensity: Eformat
+
+O6_F3_Emeta:
+  order: O6
+  formatting: F3
+  intensity: Emeta
+
+O6_F3_Elen:
+  order: O6
+  formatting: F3
+  intensity: Elen
+
+O6_F4_Eweak:
+  order: O6
+  formatting: F4
+  intensity: Eweak
+
+O6_F4_Eformat:
+  order: O6
+  formatting: F4
+  intensity: Eformat
+
+O6_F4_Emeta:
+  order: O6
+  formatting: F4
+  intensity: Emeta
+
+O6_F4_Elen:
+  order: O6
+  formatting: F4
+  intensity: Elen
+
+# ============================================
+# O7 (Rules-early-Constraints-late: C→A→B→D→E)
+# ============================================
+
+O7_F0_Eweak:
+  order: O7
+  formatting: F0
+  intensity: Eweak
+
+O7_F0_Eformat:
+  order: O7
+  formatting: F0
+  intensity: Eformat
+
+O7_F0_Emeta:
+  order: O7
+  formatting: F0
+  intensity: Emeta
+
+O7_F0_Elen:
+  order: O7
+  formatting: F0
+  intensity: Elen
+
+O7_F1_Eweak:
+  order: O7
+  formatting: F1
+  intensity: Eweak
+
+O7_F1_Eformat:
+  order: O7
+  formatting: F1
+  intensity: Eformat
+
+O7_F1_Emeta:
+  order: O7
+  formatting: F1
+  intensity: Emeta
+
+O7_F1_Elen:
+  order: O7
+  formatting: F1
+  intensity: Elen
+
+O7_F2_Eweak:
+  order: O7
+  formatting: F2
+  intensity: Eweak
+
+O7_F2_Eformat:
+  order: O7
+  formatting: F2
+  intensity: Eformat
+
+O7_F2_Emeta:
+  order: O7
+  formatting: F2
+  intensity: Emeta
+
+O7_F2_Elen:
+  order: O7
+  formatting: F2
+  intensity: Elen
+
+O7_F3_Eweak:
+  order: O7
+  formatting: F3
+  intensity: Eweak
+
+O7_F3_Eformat:
+  order: O7
+  formatting: F3
+  intensity: Eformat
+
+O7_F3_Emeta:
+  order: O7
+  formatting: F3
+  intensity: Emeta
+
+O7_F3_Elen:
+  order: O7
+  formatting: F3
+  intensity: Elen
+
+O7_F4_Eweak:
+  order: O7
+  formatting: F4
+  intensity: Eweak
+
+O7_F4_Eformat:
+  order: O7
+  formatting: F4
+  intensity: Eformat
+
+O7_F4_Emeta:
+  order: O7
+  formatting: F4
+  intensity: Emeta
+
+O7_F4_Elen:
+  order: O7
+  formatting: F4
+  intensity: Elen
+

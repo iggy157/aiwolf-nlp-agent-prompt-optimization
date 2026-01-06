@@ -1,0 +1,10 @@
+{%- set profile = profiles.get(info.agent, {}) if profiles else {} -%}
+- 名前: {{ info.agent }}
+- 性別: {{ profile.get('gender', info.gender) if profile else info.gender }}
+- 年齢: {{ profile.get('age', info.age) if profile else info.age }}歳
+- 役職: {{ role.value }}
+{% if profile.get('personality') -%}
+- プロフィール: {{ profile.personality }}
+{% elif info.profile is not none -%}
+- プロフィール: {{ info.profile }}
+{%- endif %}

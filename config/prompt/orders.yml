@@ -1,0 +1,65 @@
+# Order（順序操作）
+# ブロックの並び順を変えることで、情報位置が利用性に与える影響を測定
+
+# O1: Baseline (A→B→C→D→E)
+# 話者→進行→ルール→履歴→出力制約
+O1:
+  - A
+  - B
+  - C
+  - D
+  - E
+
+# O2: Rules-first (C→E→A→B→D)
+# ルールと制約を先頭に
+O2:
+  - C
+  - E
+  - A
+  - B
+  - D
+
+# O3: History-first (D→A→B→C→E)
+# 履歴を先頭に
+O3:
+  - D
+  - A
+  - B
+  - C
+  - E
+
+# O4: Constraints-first (E→C→A→B→D)
+# 出力制約を最優先
+O4:
+  - E
+  - C
+  - A
+  - B
+  - D
+
+# O5: History-last (A→B→C→E→D)
+# 履歴を末尾に
+O5:
+  - A
+  - B
+  - C
+  - E
+  - D
+
+# O6: Rules-Constraints-split (A→B→D→E→C)
+# ルールと制約を分離（履歴の前後に配置）
+O6:
+  - A
+  - B
+  - D
+  - E
+  - C
+
+# O7: Rules-early-Constraints-late (C→A→B→D→E)
+# ルールを先頭、制約を末尾
+O7:
+  - C
+  - A
+  - B
+  - D
+  - E

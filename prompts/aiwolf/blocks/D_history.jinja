@@ -1,0 +1,7 @@
+{% if talk_history[sent_talk_count:] -%}
+{% for w in talk_history[sent_talk_count:] -%}
+{{ w.agent }}: {{ w.text }}
+{% endfor %}
+{%- else -%}
+このゲームにおける最初のセリフです。
+{%- endif %}

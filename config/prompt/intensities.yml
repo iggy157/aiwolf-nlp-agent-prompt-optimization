@@ -1,0 +1,14 @@
+# Constraint Intensity（制約タイプ）
+# 制約の種類を独立に操作して、各制約の効果を測定
+
+# Eweak: 最小限（セリフとして出力するのみ）
+Eweak: E_constraints_weak
+
+# Eformat: 記号禁止のみ（「」や : など）
+Eformat: E_constraints_format
+
+# Emeta: メタ発言禁止のみ
+Emeta: E_constraints_meta
+
+# Elen: 長さ・1文制約のみ
+Elen: E_constraints_len

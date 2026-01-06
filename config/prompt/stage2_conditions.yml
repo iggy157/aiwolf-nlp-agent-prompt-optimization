@@ -1,0 +1,105 @@
+# Stage2: Diagnostic Experiments
+# Ablation（寄与の切り分け）とPerturbation（ロバスト性）
+
+# ========================================
+# Ablation: ブロック削除による影響測定
+# ベースライン条件 O1_F1_Eweak を基準に各ブロックを削除
+# ========================================
+
+# -Rules（Cブロック削除）
+O1_F1_Eweak_minusC:
+  base: O1_F1_Eweak
+  drop_blocks:
+    - C
+
+# -History（Dブロック削除）
+O1_F1_Eweak_minusD:
+  base: O1_F1_Eweak
+  drop_blocks:
+    - D
+
+# -Output Constraints（Eブロック削除）
+O1_F1_Eweak_minusE:
+  base: O1_F1_Eweak
+  drop_blocks:
+    - E
+
+# -Speaker（Aブロック削除）
+O1_F1_Eweak_minusA:
+  base: O1_F1_Eweak
+  drop_blocks:
+    - A
+
+# -Progress（Bブロック削除）
+O1_F1_Eweak_minusB:
+  base: O1_F1_Eweak
+  drop_blocks:
+    - B
+
+# ========================================
+# 異なるIntensityでのAblation
+# ========================================
+
+O1_F1_Eformat_minusC:
+  base: O1_F1_Eformat
+  drop_blocks:
+    - C
+
+O1_F1_Emeta_minusC:
+  base: O1_F1_Emeta
+  drop_blocks:
+    - C
+
+O1_F1_Elen_minusC:
+  base: O1_F1_Elen
+  drop_blocks:
+    - C
+
+# ========================================
+# Perturbation: ロバスト性テスト
+# ========================================
+
+# 見出し1箇所削除
+O1_F1_Eweak_remove_heading_C:
+  base: O1_F1_Eweak
+  perturbation:
+    type: remove_heading
+    target: C
+
+O1_F1_Eweak_remove_heading_E:
+  base: O1_F1_Eweak
+  perturbation:
+    type: remove_heading
+    target: E
+
+# 改行削減
+O1_F1_Eweak_reduce_newlines:
+  base: O1_F1_Eweak
+  perturbation:
+    type: reduce_newlines
+    level: 1
+
+# 曖昧文1行追加
+O1_F1_Eweak_add_ambiguous:
+  base: O1_F1_Eweak
+  perturbation:
+    type: append_ambiguous_line
+    text: "状況に応じて適切に判断してください。"
+
+# 軽微なtypo
+O1_F1_Eweak_typo:
+  base: O1_F1_Eweak
+  perturbation:
+    type: introduce_typo
+    location: heading
+    target: RULES
+    typo: RUELS
+
+# F3での日本語見出しtypo
+O1_F3_Eweak_typo:
+  base: O1_F3_Eweak
+  perturbation:
+    type: introduce_typo
+    location: heading
+    target: ルール
+    typo: ルーレ

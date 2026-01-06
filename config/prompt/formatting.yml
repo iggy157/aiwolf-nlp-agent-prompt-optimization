@@ -1,0 +1,77 @@
+# Formatting（書式のみ操作）
+# 意味内容は保存しつつ、書式のみを変更する
+
+# F0: 非構造（見出しなし、連続テキスト）
+F0:
+  show_headings: false
+  heading_prefix: ""
+  heading_suffix: ""
+  heading_map:
+    A: ""
+    B: ""
+    C: ""
+    D: ""
+    E: ""
+  block_sep: "\n"
+  block_separator_line: ""
+  convert_to_prose: false
+
+# F1: 構造化（Markdown見出し）
+F1:
+  show_headings: true
+  heading_prefix: "### "
+  heading_suffix: ""
+  heading_map:
+    A: "SPEAKER"
+    B: "STATE"
+    C: "RULES"
+    D: "HISTORY"
+    E: "FORMAT"
+  block_sep: "\n\n"
+  block_separator_line: ""
+  convert_to_prose: false
+
+# F2: セパレータ強調（明確なブロック境界）
+F2:
+  show_headings: true
+  heading_prefix: "[[ "
+  heading_suffix: " ]]"
+  heading_map:
+    A: "SPEAKER"
+    B: "STATE"
+    C: "RULES"
+    D: "HISTORY"
+    E: "FORMAT"
+  block_sep: "\n\n"
+  block_separator_line: "---"
+  convert_to_prose: false
+
+# F3: 日本語記号ラベル（【】囲み）
+F3:
+  show_headings: true
+  heading_prefix: "【"
+  heading_suffix: "】"
+  heading_map:
+    A: "話者情報"
+    B: "進行状況"
+    C: "ルール"
+    D: "履歴"
+    E: "出力形式"
+  block_sep: "\n\n"
+  block_separator_line: ""
+  convert_to_prose: false
+
+# F4: 短文段落（箇条書きを段落形式に変換）
+F4:
+  show_headings: true
+  heading_prefix: ""
+  heading_suffix: ":"
+  heading_map:
+    A: "Speaker"
+    B: "State"
+    C: "Rules"
+    D: "History"
+    E: "Format"
+  block_sep: "\n\n"
+  block_separator_line: ""
+  convert_to_prose: true

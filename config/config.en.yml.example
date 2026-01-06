@@ -15,15 +15,23 @@ llm:
 openai:
   model: gpt-4o-mini
   temperature: 0.7
+  top_p: 1.0
 
 google:
   model: gemini-2.0-flash-lite
   temperature: 0.7
+  top_p: 1.0
 
 ollama:
   model: llama3.1
   temperature: 0.7
+  top_p: 1.0
   base_url: http://localhost:11434
+
+claude:
+  model: claude-opus-4-5-20251101
+  temperature: 1.0
+  top_p: 1.0
 
 prompt:
   initialize: |-
@@ -135,6 +143,22 @@ prompt:
     {{ k }}
     {% endif -%}
     {%- endfor %}
+
+prompt_builder:
+  enabled: false
+  active_condition: ${PROMPT_CONDITION_ID:-O1_F1_Eweak}
+  root_dir: prompts/aiwolf
+  targets:
+    - talk
+
+history_manager:
+  enabled: false
+  budget_tokens: 3500
+  trim_targets:
+    - talk
+  notice_template_jp: "[NOTICE] talk履歴: {n}ペアが省略されています。"
+  notice_template_en: "[NOTICE] talk history: {n} pairs are omitted."
+  notice_language: en
 
 log:
   console_output: true
