@@ -1,0 +1,34 @@
+{% if all_divine_results -%}
+占い結果:
+{% for result in all_divine_results -%}
+- {{ result.day }}日目: {{ result.target }} → {{ result.result }}
+{% endfor %}
+{%- endif %}
+
+{% if all_medium_results -%}
+霊媒結果:
+{% for result in all_medium_results -%}
+- {{ result.day }}日目: {{ result.target }} → {{ result.result }}
+{% endfor %}
+{%- endif %}
+
+{% if all_executed -%}
+追放履歴:
+{% for e in all_executed -%}
+- {{ e.day }}日目: {{ e.agent }}
+{% endfor %}
+{%- endif %}
+
+{% if all_attacked -%}
+襲撃履歴:
+{% for a in all_attacked -%}
+- {{ a.day }}日目: {{ a.agent }}
+{% endfor %}
+{%- endif %}
+
+{% if all_vote_results -%}
+直近の投票:
+{% for vote in all_vote_results[-1].votes -%}
+- {{ vote.voter }} → {{ vote.target }}
+{% endfor %}
+{%- endif %}

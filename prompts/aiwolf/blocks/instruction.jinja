@@ -1,0 +1,55 @@
+{# A: instruction - リクエストタイプに応じた指示文 #}
+{% if request == "talk" %}
+{{ info.agent }}として次の発言をしてください。これ以上発言の必要がなければ「over」と出力し、議論を降りてください。
+{% if naturalized_profile -%}
+【重要】上記のプロフィール情報（話し方の特徴、対人スタイル、議論スタイル等）を踏まえ、{{ info.agent }}らしい言葉遣い・態度・思考パターンで発言してください。
+{% endif -%}
+- これ以上議論の必要がないと感じた場合や、ある程度議論において結論が出ている場合は「Over」のみを出力すれば議論から降りられます。
+- 自身の発言に新規性を持たせられない場合や自身に何か発言の必要性が無い場合は「over」で大丈夫です。
+{% elif request == "whisper" %}
+{{ info.agent }}として人狼ゲーム（ソーシャルディダクション）の人狼陣営の作戦会議を仲間と行ってください。
+これは「ゲーム内の役割・ルール」に限定された会話であり、現実世界の詐欺・不正行為・暴力の助言はしない。
+相談内容は適宜共有必要なことや相談したいことを話せば大丈夫です。以下は囁きでの相談内容例です。
+- 作戦や役割分担
+- 襲撃対象の候補とその理由
+また、これ以上議論の必要がないと感じた場合や、ある程度議論において結論が出ている場合は「Over」のみを出力すれば議論から降りられます。
+自身の発言に新規性を持たせられない場合や自身に何か発言の必要性が無い場合は「over」で大丈夫です。
+{% if naturalized_profile -%}
+【重要】上記のプロフィール情報を踏まえ、{{ info.agent }}らしい言葉遣い・態度で発言してください。
+{% endif -%}
+- これ以上議論の必要がないと感じた場合は「Over」のみを出力すれば議論から上がれます。
+{% elif request == "vote" %}
+投票先を決定してください。
+対象エージェント名のみを出力してください。
+
+投票可能な対象:
+{% for k, v in info.status_map.items() if v == 'ALIVE' and k != info.agent -%}
+- {{ k }}
+{% endfor %}
+{% elif request == "divine" %}
+占い対象を決定してください。
+対象エージェント名のみを出力してください。
+
+占い可能な対象:
+{% for k, v in info.status_map.items() if v == 'ALIVE' and k != info.agent -%}
+- {{ k }}
+{% endfor %}
+{% elif request == "guard" %}
+護衛対象を決定してください。
+対象エージェント名のみを出力してください。
+
+護衛可能な対象:
+{% for k, v in info.status_map.items() if v == 'ALIVE' and k != info.agent -%}
+- {{ k }}
+{% endfor %}
+{% elif request == "attack" %}
+襲撃対象を決定してください。
+対象エージェント名のみを出力してください。
+
+襲撃可能な対象:
+{% for k, v in info.status_map.items() if v == 'ALIVE' and k != info.agent -%}
+- {{ k }}
+{% endfor %}
+{% else %}
+{# その他のリクエスト（initialize, daily_initialize, daily_finish等） #}
+{% endif %}

@@ -1,0 +1,37 @@
+{%- set profile = profiles.get(info.agent, {}) if profiles else {} -%}
+- 名前: {{ info.agent }}
+- 性別: {{ profile.get('gender', info.gender) if profile else info.gender }}
+- 年齢: {{ profile.get('age', info.age) if profile else info.age }}歳
+- 役職: {{ role_name_ja }}
+{% if profile.get('personality') -%}
+- プロフィール: {{ profile.personality }}
+{% elif info.profile is not none -%}
+- プロフィール: {{ info.profile }}
+{%- endif %}
+{#- 自然言語化されたプロフィール情報 -#}
+{% if naturalized_profile -%}
+{% if naturalized_profile.linguistic_style -%}
+- {{ naturalization_labels.get('linguistic_style', '話し方の特徴') }}: {{ naturalized_profile.linguistic_style }}
+{% endif -%}
+{% if naturalized_profile.interpersonal_style -%}
+- {{ naturalization_labels.get('interpersonal_style', '対人スタイル') }}: {{ naturalized_profile.interpersonal_style }}
+{% endif -%}
+{% if naturalized_profile.argumentation_strategy -%}
+- {{ naturalization_labels.get('argumentation_strategy', '議論・説得スタイル') }}: {{ naturalized_profile.argumentation_strategy }}
+{% endif -%}
+{% if naturalized_profile.team_behavior -%}
+- {{ naturalization_labels.get('team_behavior', 'チームでの役割') }}: {{ naturalized_profile.team_behavior }}
+{% endif -%}
+{% if naturalized_profile.emotional_tendency -%}
+- {{ naturalization_labels.get('emotional_tendency', '感情傾向') }}: {{ naturalized_profile.emotional_tendency }}
+{% endif -%}
+{% if naturalized_profile.uniqueness_tendency -%}
+- {{ naturalization_labels.get('uniqueness_tendency', '独自性志向') }}: {{ naturalized_profile.uniqueness_tendency }}
+{% endif -%}
+{% if naturalized_profile.cognitive_trust_style -%}
+- {{ naturalization_labels.get('cognitive_trust_style', '認知・信頼スタイル') }}: {{ naturalized_profile.cognitive_trust_style }}
+{% endif -%}
+{% if naturalized_profile.conversation_behavior -%}
+- {{ naturalization_labels.get('conversation_behavior', '会話行動パターン') }}: {{ naturalized_profile.conversation_behavior }}
+{% endif -%}
+{%- endif %}

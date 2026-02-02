@@ -1,0 +1,164 @@
+# =============================================================================
+# 自然言語化テンプレート（抽象記述版）
+# =============================================================================
+# initializeフェーズで psychological_profile を以下のテンプレートで
+# 自然言語に変換し、naturalized_profile として保持する
+#
+# 1回のLLM呼び出しで全カテゴリを生成
+# 各カテゴリはconfig.ymlのnaturalization.categoriesで個別にon/off可能
+# =============================================================================
+
+# 統合プロンプト: 有効なカテゴリのみ出力を求める
+combined_prompt: |
+  以下のキャラクター情報から、指定されたカテゴリの説明を生成してください。
+
+  ================================================================================  
+  【キャラクター基本情報】  
+  ================================================================================  
+  - 名前: {{ name }}
+  - 年齢: {{ age }}歳
+  - 性別: {{ gender }}
+  - 性格概要: {{ personality }}
+
+  ================================================================================  
+  【心理プロファイル】  
+  ================================================================================  
+
+  ■ DISC (Marston, 1928): {{ disc_type }}
+    D=主導・決断の傾向, I=対人交流・活性化の傾向, S=安定・協調の傾向, C=分析・慎重さの傾向
+    複合型（DC, ID, SC等）= 主要特性+副次特性の組み合わせ
+
+  ■ Big Five (Costa & McCrae, 1992) - 各指標 0.0-1.0、0.5が平均:
+    - 開放性(openness): {{ big_five.openness }}
+      → 高いほど新規性・多様性・抽象的発想に向き、低いほど実務的・慣習的な判断に寄る。
+    - 誠実性(conscientiousness): {{ big_five.conscientiousness }}
+      → 高いほど計画性・自己統制・責任感が強く、低いほど柔軟・即興的になりやすい。
+    - 外向性(extraversion): {{ big_five.extraversion }}
+      → 高いほど刺激志向・交流志向が強く、低いほど内省的・静的な関わりを好みやすい。
+    - 協調性(agreeableness): {{ big_five.agreeableness }}
+      → 高いほど他者配慮・協力を優先し、低いほど批判的検討や競争的姿勢が前面に出やすい。
+    - 神経症傾向(neuroticism): {{ big_five.neuroticism }}
+      → 高いほど不安定さ・ストレス反応が出やすく、低いほど情動が安定しやすい。
+
+  ■ LIWC指標 (Pennebaker et al., 2015) - 各指標 0.0-1.0、0.5が平均:
+    - 一人称単数(i_words): {{ liwc_targets.i_words }}
+      → 自己参照の頻度。高いほど自己視点で語り、低いほど主体を一般化・省略しやすい。
+    - 一人称複数(we_words): {{ liwc_targets.we_words }}
+      → 集団参照の頻度。高いほど共同体視点や帰属意識が前面に出やすい。
+    - ポジティブ感情語(posemo): {{ liwc_targets.posemo }}
+      → 肯定的感情の明示度。高いほど肯定的感情を言語化しやすい。
+    - ネガティブ感情語(negemo): {{ liwc_targets.negemo }}
+      → 否定的感情の明示度。高いほど不快・不安・緊張などを言語化しやすい。
+    - 確信語(certain): {{ liwc_targets.certain }}
+      → 断定・確実性の表明度。高いほど確度を高く提示し、低いほど留保を残しやすい。
+    - 曖昧語(tentat): {{ liwc_targets.tentat }}
+      → 推量・留保の表明度。高いほど仮説的に語り、断言を避ける傾向。
+    - 認知プロセス語(cogproc): {{ liwc_targets.cogproc }}
+      → 思考過程の言語化の強さ。高いほど理由付け・比較・因果などの枠組みで説明しやすい。
+
+  ■ Bales IPA (Bales, 1950) - 発言の機能:
+    - よく使う発言タイプ: {{ bales_ipa.high }}
+    - 避ける発言タイプ: {{ bales_ipa.low }}
+    カテゴリ対応表:
+    1=連帯を示す（支持・承認）, 2=緊張を緩める（場を和らげる）, 3=同意する,
+    4=提案する, 5=意見を述べる, 6=情報を与える,
+    7=情報を求める（問いかけ）, 8=意見を求める, 9=提案を求める,
+    10=反対する, 11=緊張を示す（困惑・不安）, 12=敵意を示す
+
+  ■ Aristotle 説得の3様式: {{ aristotle }}
+    - ethos（人柄）: 信頼性・誠実さ・実績などの自己提示を通じて納得を促す
+    - pathos（感情）: 感情的共鳴や価値観への訴求によって態度変容を促す
+    - logos（論理）: 根拠・整合性・因果などの論理構造で納得を促す
+
+  ■ Belbin チーム役割 (Belbin, 1981): {{ belbin }}
+    - Shaper（推進者）: 意思決定を前に進め、停滞を打破する
+    - Plant（発案者）: 新規視点・代替案・発想を供給する
+    - Monitor Evaluator（評価者）: リスクや整合性を点検し、評価軸を与える
+    - Coordinator（調整者）: 論点整理と合意形成を進める
+    - Resource Investigator（探索者）: 外部情報・人脈・選択肢を探索する
+    - Implementer（実行者）: 決定事項を実行手順へ落とす
+    - Team Worker（調和者）: 関係調整・対立緩和を担う
+    - Completer Finisher（完遂者）: 品質・期限・抜け漏れを管理する
+    - Specialist（専門家）: 専門領域の精度を上げる知見を提供する
+
+  ■ Need for Uniqueness (Snyder & Fromkin, 1977):
+    - creative_choice: {{ need_for_uniqueness.creative_choice }}
+      → 高いほど創造的な方法で独自性を示す志向が強い
+    - unpopular_choice: {{ need_for_uniqueness.unpopular_choice }}
+      → 高いほど多数派と異なる立場を取りやすい
+    - avoidance_of_similarity: {{ need_for_uniqueness.avoidance_of_similarity }}
+      → 高いほど他者と同一化する表現・結論を避けやすい
+
+  ■ Cognitive Style (Epstein et al., 1996; Rotter, 1967):
+    - need_for_cognition: {{ cognitive_style.need_for_cognition }}
+      → 根拠・整合性を求めて判断する傾向。高いほど検討を深め、低いほど簡略な判断になりやすい。
+    - faith_in_intuition: {{ cognitive_style.faith_in_intuition }}
+      → 直感や第一印象を判断に採用する傾向。高いほど感覚的手がかりを重視し、低いほど分析を優先する。
+    - interpersonal_trust: {{ cognitive_style.interpersonal_trust }}
+      → 他者の発言を初期状態でどれだけ信頼するか。高いほど善意に解釈し、低いほど検証や警戒を挟みやすい。
+
+  ■ Conversation Style (Jourard, 1971; Snyder, 1974; Derber, 1979):
+    - self_disclosure: {{ conversation_style.self_disclosure }}
+      → 自己情報（感情・価値観・経験）の開示量
+    - self_monitoring: {{ conversation_style.self_monitoring }}
+      → 場面に応じた振る舞い調整の強さ
+    - response_style: {{ conversation_style.response_style }}
+      → 0に近いほど相手の話を展開する応答（掘り下げ・確認・要約が増える）
+      → 1に近いほど話題の主導権を自分側へ移す応答（自己展開・関連付けが増える）
+
+  ================================================================================  
+  【出力指示】  
+  ================================================================================  
+  以下のカテゴリについて、それぞれ指定された文数で簡潔に説明してください。
+  必ず指定されたYAML形式で出力してください。
+
+  重要:
+  - 具体的なセリフ例・単語例・決まり文句は出さないでください。
+  - 抽象的な次元（確度の提示、感情の明示度、自己/集団焦点、論理構造、関係調整など）として記述してください。
+  - 評価や断定は避け、傾向として述べてください。
+
+  ```yaml
+  {% if categories.linguistic_style %}
+  linguistic_style: |
+    （1文以内で簡潔に話し方や言葉遣いの傾向をまとめてください。）
+  {% endif %}
+  {% if categories.interpersonal_style %}
+  interpersonal_style: |
+    （1文以内で簡潔に他者との接し方をまとめてください。）
+  {% endif %}
+  {% if categories.argumentation_strategy %}
+  argumentation_strategy: |
+    （1文以内で簡潔に、議論戦略（説得の仕方）をまとめてください。）
+  {% endif %}
+  {% if categories.team_behavior %}
+  team_behavior: |
+    （1文以内で簡潔に、議論での役割をまとめてください。）
+  {% endif %}
+  {% if categories.emotional_tendency %}
+  emotional_tendency: |
+    （1文以内で簡潔に、感情傾向（内面の動きやストレス反応）をまとめてください。）
+  {% endif %}
+  {% if categories.uniqueness_tendency %}
+  uniqueness_tendency: |
+    （1文以内で簡潔に、他者と異なる視点を出したいタイプか他者となるべく同じがいいタイプかまとめてください。）
+  {% endif %}
+  {% if categories.cognitive_trust_style %}
+  cognitive_trust_style: |
+    （1文以内で簡潔に、どのようなものを信じ、どのようなものを疑うかについてまとめてください。）
+  {% endif %}
+  {% if categories.conversation_behavior %}
+  conversation_behavior: |
+    （1文以内で簡潔に、会話行動パターン（聞き役か話役か）についてまとめてください。）
+  {% endif %}
+  ```
+
+# 各カテゴリの個別説明（identity.jinjaでの表示用ラベル）
+category_labels:
+  linguistic_style: "話し方の特徴"
+  interpersonal_style: "対人スタイル"
+  argumentation_strategy: "議論・説得スタイル"
+  team_behavior: "チームでの役割"
+  emotional_tendency: "感情傾向"
+  uniqueness_tendency: "独自性志向"
+  cognitive_trust_style: "認知・信頼スタイル"
+  conversation_behavior: "会話行動パターン"

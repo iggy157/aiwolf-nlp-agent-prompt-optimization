@@ -1,3 +1,5 @@
+登場役職: {% for role_name, count in role_num_map_ja.items() %}{{ role_name }}×{{ count }}{% if not loop.last %}、{% endif %}{% endfor %}
+
 {% if info.day == 0 -%}
 - 全員が初対面
 - 占い結果無し

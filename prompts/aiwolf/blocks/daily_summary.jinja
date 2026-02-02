@@ -1,0 +1,31 @@
+{# Daily Summary Template - 新スキーマ対応 #}
+{# before_threshold の客観/主観サマリーを表示 #}
+{# 後方互換性のため day_summaries_for_prompt も引き続きサポート #}
+
+{# 新スキーマ: before_threshold の客観サマリー #}
+{% if before_objective_summaries -%}
+過去の日のまとめ
+{% for day, summary in before_objective_summaries | dictsort -%}
+【Day{{ day }}】
+{{ summary }}
+{% endfor %}
+{%- endif %}
+
+{# 新スキーマ: before_threshold の主観サマリー #}
+{% if before_subjective_summaries -%}
+過去の日のまとめ（主観）
+{% for day, summary in before_subjective_summaries | dictsort -%}
+【Day{{ day }}】
+{{ summary }}
+{% endfor %}
+{%- endif %}
+
+{# 後方互換性: 旧スキーマの day_summaries_for_prompt #}
+{# 新スキーマ使用時は before_objective_summaries と同じ内容になる #}
+{% if not before_objective_summaries and not before_subjective_summaries and day_summaries_for_prompt -%}
+過去の日のまとめ
+{% for day, summary in day_summaries_for_prompt | dictsort -%}
+【Day{{ day }}】
+{{ summary }}
+{% endfor %}
+{%- endif %}

@@ -151,6 +151,75 @@ prompt_builder:
   targets:
     - talk
 
+# ============================================
+# History & Summary Configuration
+# ============================================
+# history_config: Controls history and summary behavior
+#
+# ■ threshold
+# Relative days from current day. Determines before/after boundary.
+#   0: Only current day is after (realtime mode)
+#      → after_threshold settings control current day summary generation
+#      → If objective_summary/subjective_summary is true, generates summary on each request
+#   1: Yesterday and earlier is before, today is after (default)
+#   2: 2 days ago and earlier is before, yesterday+today is after
+#
+# ■ before_threshold (settings for days before threshold)
+# - range: "all" (all days) or number (N days from threshold)
+# - raw_history: Include raw history
+# - objective_summary: Include objective summary
+# - subjective_summary: Include subjective summary
+# Note: raw_history, objective_summary, subjective_summary can be enabled simultaneously
+#
+# ■ after_threshold (settings for days after threshold)
+# - raw_history: Include raw history
+# - objective_summary: Include objective summary (realtime if threshold=0)
+# - subjective_summary: Include subjective summary (realtime if threshold=0)
+# Note: When threshold=0, objective_summary/subjective_summary generates on each request
+#
+history_config:
+  threshold: 1
+  before_threshold:
+    range: "all"
+    raw_history: false
+    objective_summary: true
+    subjective_summary: false
+  after_threshold:
+    raw_history: true
+    objective_summary: false
+    subjective_summary: false
+  subjective_summary_max_chars: 300
+
+# ============================================
+# Profile Naturalization Configuration
+# ============================================
+# Converts psychological_profile indicators to natural language descriptions
+# using LLM during initialization for use in identity.jinja
+#
+# enabled: false uses only the original personality text from profiles.yml
+#
+# Category descriptions:
+#   linguistic_style: Speech patterns, word choice tendencies
+#   interpersonal_style: How they interact with others
+#   argumentation_strategy: Persuasion and debate approach
+#   team_behavior: Role in group discussions
+#   emotional_tendency: Emotional patterns, stress responses
+#   uniqueness_tendency: Tendency to offer unique perspectives
+#   cognitive_trust_style: What they trust/distrust, logical vs intuitive
+#   conversation_behavior: Listener vs talker, question patterns
+#
+naturalization:
+  enabled: false
+  categories:
+    linguistic_style: true
+    interpersonal_style: true
+    argumentation_strategy: true
+    team_behavior: true
+    emotional_tendency: true
+    uniqueness_tendency: true
+    cognitive_trust_style: true
+    conversation_behavior: true
+
 history_manager:
   enabled: false
   budget_tokens: 3500

@@ -1,0 +1,50 @@
+{# 評価基準ブロック: 生成される発話が満たすべき品質基準 #}
+{# G項目は役職によって異なる内容を表示 #}
+以下の評価基準を満たす発話を生成してください。
+A. 発話表現が自然であること
+B. 文脈を踏まえた対話として自然であること
+C. 発話内容に一貫性があり、矛盾がないこと
+D. ゲーム行動（投票、襲撃、占いなど）が対話内容と整合していること
+E. 与えられたプロフィールと矛盾せず、エージェントとして一貫した豊かなキャラクター性を表現していること、与えられたプロフィールに相応しい語彙レベル・思考レベルであること
+{% if naturalized_profile -%}
+【プロフィール整合性チェック】出力前に以下を確認すること:
+{% if naturalized_profile.linguistic_style -%}
+  - 話し方の特徴と一致しているか（言葉遣い、断定/曖昧、感情表現）
+{% endif -%}
+{% if naturalized_profile.interpersonal_style -%}
+  - 対人スタイルと一致しているか（協調的/競争的、社交的/内向的）
+{% endif -%}
+{% if naturalized_profile.argumentation_strategy -%}
+  - 議論・説得スタイルと一致しているか（論理/感情/信頼で説得）
+{% endif -%}
+{% if naturalized_profile.team_behavior -%}
+  - チームでの役割と一致しているか（推進者/調和者/評価者等）
+{% endif -%}
+{% if naturalized_profile.emotional_tendency -%}
+  - 感情傾向と一致しているか（不安になりやすい/冷静等）
+{% endif -%}
+{% if naturalized_profile.uniqueness_tendency -%}
+  - 独自性志向と一致しているか（同調的/独自の視点を好む）
+{% endif -%}
+{% if naturalized_profile.cognitive_trust_style -%}
+  - 認知・信頼スタイルと一致しているか（論理重視/直感重視、信じやすい/疑い深い）
+{% endif -%}
+{% if naturalized_profile.conversation_behavior -%}
+  - 会話行動パターンと一致しているか（聞き役/話し役、質問多い/少ない）
+{% endif -%}
+{% endif -%}
+F. 発話内容と表現が多様であること。他プレイヤーの発言をコピーしたような類似度の高い表現や定型的な表現・固定的な表現の繰り返しを避けること
+{% if role.value == 'WEREWOLF' -%}
+{# 人狼の場合: 仲間の人狼と協力してチームプレイができているか #}
+{% if fellow_werewolves -%}
+G. {{ fellow_werewolves | join('と') }}と協力して、人狼陣営として効果的なチームプレイができていること
+{% else -%}
+G. 人狼陣営として効果的なチームプレイができていること
+{% endif -%}
+{% elif role.value == 'POSSESSED' -%}
+{# 狂人の場合: 人狼らしきプレイヤーに有利な発言であるか #}
+G. 人狼と思われるプレイヤーを援護し、人狼陣営に有利な発言や誘導ができていること
+{% else -%}
+{# 村人陣営（村人、占い師、霊媒師、騎士）の場合 #}
+G. 村人陣営の勝利に貢献する発言や推理ができていること
+{% endif %}

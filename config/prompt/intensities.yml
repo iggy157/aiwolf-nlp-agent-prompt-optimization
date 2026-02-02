@@ -1,14 +1,18 @@
-# Constraint Intensity（制約タイプ）
-# 制約の種類を独立に操作して、各制約の効果を測定
+# Constraint Intensity（制約強度）- 積み上げ式
+# weak → format → meta → len → nodupe の順で累積適用
+# 例: nodupe を指定すると weak + format + meta + len + nodupe 全てが含まれる
 
-# Eweak: 最小限（セリフとして出力するのみ）
-Eweak: E_constraints_weak
+# weak: 最小限（セリフとして自然に出力）
+weak: constraints
 
-# Eformat: 記号禁止のみ（「」や : など）
-Eformat: E_constraints_format
+# format: weak + 記号禁止（「」や : など）
+format: constraints
 
-# Emeta: メタ発言禁止のみ
-Emeta: E_constraints_meta
+# meta: weak + format + メタ発言禁止
+meta: constraints
 
-# Elen: 長さ・1文制約のみ
-Elen: E_constraints_len
+# len: weak + format + meta + 長さ・1文制約
+len: constraints
+
+# nodupe: weak + format + meta + len + 他者発言との重複回避
+nodupe: constraints

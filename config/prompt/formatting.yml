@@ -1,5 +1,16 @@
 # Formatting（書式のみ操作）
 # 意味内容は保存しつつ、書式のみを変更する
+#
+# ブロック対応表:
+#   A: instruction.jinja   - 指示
+#   B: identity.jinja      - 話者情報
+#   C: rules.jinja         - ルール
+#   D: game_state.jinja    - 進行状況
+#   E: event.jinja         - イベント履歴
+#   F: history.jinja       - 発言/囁き履歴
+#   G: constraints_*.jinja - 出力制約
+#   H: daily_summary.jinja - 過去の日のサマリー
+#   I: evaluation.jinja    - 評価基準
 
 # F0: 非構造（見出しなし、連続テキスト）
 F0:
@@ -12,6 +23,10 @@ F0:
     C: ""
     D: ""
     E: ""
+    F: ""
+    G: ""
+    H: ""
+    I: ""
   block_sep: "\n"
   block_separator_line: ""
   convert_to_prose: false
@@ -22,11 +37,15 @@ F1:
   heading_prefix: "### "
   heading_suffix: ""
   heading_map:
-    A: "SPEAKER"
-    B: "STATE"
+    A: "INSTRUCTION"
+    B: "SPEAKER"
     C: "RULES"
-    D: "HISTORY"
-    E: "FORMAT"
+    D: "STATE"
+    E: "EVENTS"
+    F: "HISTORY"
+    G: "FORMAT"
+    H: "SUMMARY"
+    I: "EVALUATION"
   block_sep: "\n\n"
   block_separator_line: ""
   convert_to_prose: false
@@ -37,11 +56,15 @@ F2:
   heading_prefix: "[[ "
   heading_suffix: " ]]"
   heading_map:
-    A: "SPEAKER"
-    B: "STATE"
+    A: "INSTRUCTION"
+    B: "SPEAKER"
     C: "RULES"
-    D: "HISTORY"
-    E: "FORMAT"
+    D: "STATE"
+    E: "EVENTS"
+    F: "HISTORY"
+    G: "FORMAT"
+    H: "SUMMARY"
+    I: "EVALUATION"
   block_sep: "\n\n"
   block_separator_line: "---"
   convert_to_prose: false
@@ -52,11 +75,15 @@ F3:
   heading_prefix: "【"
   heading_suffix: "】"
   heading_map:
-    A: "話者情報"
-    B: "進行状況"
+    A: "指示"
+    B: "話者情報"
     C: "ルール"
-    D: "履歴"
-    E: "出力形式"
+    D: "進行状況"
+    E: "イベント"
+    F: "履歴"
+    G: "出力形式"
+    H: "過去のサマリー"
+    I: "評価基準"
   block_sep: "\n\n"
   block_separator_line: ""
   convert_to_prose: false
@@ -67,11 +94,15 @@ F4:
   heading_prefix: ""
   heading_suffix: ":"
   heading_map:
-    A: "Speaker"
-    B: "State"
+    A: "Instruction"
+    B: "Speaker"
     C: "Rules"
-    D: "History"
-    E: "Format"
+    D: "State"
+    E: "Events"
+    F: "History"
+    G: "Format"
+    H: "Summary"
+    I: "Evaluation"
   block_sep: "\n\n"
   block_separator_line: ""
   convert_to_prose: true

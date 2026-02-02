@@ -1,0 +1,150 @@
+{# History Template - 新スキーマ対応 #}
+{# before_threshold / after_threshold の設定に基づいて履歴・サマリーを表示 #}
+
+{% if is_realtime_mode -%}
+{# realtimeモード（threshold=0）: 当日の履歴とサマリーを表示 #}
+{# リアルタイムモードでも生履歴を表示（after_threshold.raw_history=trueの場合） #}
+{% if after_talk_history -%}
+発言履歴
+{% for t in after_talk_history -%}
+{{ t.agent }}: {{ t.text }}
+{% endfor %}
+{%- elif not current_day_summary -%}
+このゲームにおける最初のセリフです。
+{%- endif %}
+{% if current_day_summary -%}
+本日の発言まとめ（暫定）
+{{ current_day_summary }}
+{%- endif %}
+{%- else -%}
+
+{# === before_threshold セクション === #}
+{# 閾値以前の生履歴 #}
+{% if before_talk_history -%}
+過去の発言履歴
+{% for t in before_talk_history -%}
+{{ t.agent }}: {{ t.text }}
+{% endfor %}
+{%- endif %}
+
+{# 閾値以前の客観サマリー #}
+{% if before_objective_summaries -%}
+過去の日のまとめ（客観）
+{% for day, summary in before_objective_summaries | dictsort -%}
+【Day{{ day }}】
+{{ summary }}
+{% endfor %}
+{%- endif %}
+
+{# 閾値以前の主観サマリー #}
+{% if before_subjective_summaries -%}
+過去の日のまとめ（主観）
+{% for day, summary in before_subjective_summaries | dictsort -%}
+【Day{{ day }}】
+{{ summary }}
+{% endfor %}
+{%- endif %}
+
+{# === after_threshold セクション === #}
+{# 閾値以降の生履歴（当日含む） #}
+{% if after_talk_history -%}
+発言履歴
+{% for t in after_talk_history -%}
+{{ t.agent }}: {{ t.text }}
+{% endfor %}
+{%- elif not before_talk_history and not before_objective_summaries and not before_subjective_summaries -%}
+このゲームにおける最初のセリフです。
+{%- endif %}
+
+{# 閾値以降の客観サマリー #}
+{% if after_objective_summaries -%}
+直近の日のまとめ（客観）
+{% for day, summary in after_objective_summaries | dictsort -%}
+【Day{{ day }}】
+{{ summary }}
+{% endfor %}
+{%- endif %}
+
+{# 閾値以降の主観サマリー #}
+{% if after_subjective_summaries -%}
+直近の日のまとめ（主観）
+{% for day, summary in after_subjective_summaries | dictsort -%}
+【Day{{ day }}】
+{{ summary }}
+{% endfor %}
+{%- endif %}
+{%- endif %}
+
+{# === Whisper セクション === #}
+{% if is_realtime_mode -%}
+{# realtimeモード（threshold=0）: 当日の履歴とサマリーを表示 #}
+{# リアルタイムモードでも生履歴を表示（after_threshold.raw_history=trueの場合） #}
+{% if after_whisper_history -%}
+人狼同士の囁き履歴
+{% for w in after_whisper_history -%}
+{{ w.agent }}: {{ w.text }}
+{% endfor %}
+{%- endif %}
+{% if current_whisper_summary -%}
+人狼チームの決定事項（暫定）
+{{ current_whisper_summary }}
+{%- endif %}
+{%- else -%}
+{# 閾値以前のwhisper生履歴 #}
+{% if before_whisper_history -%}
+過去の人狼同士の囁き履歴
+{% for w in before_whisper_history -%}
+{{ w.agent }}: {{ w.text }}
+{% endfor %}
+{%- endif %}
+
+{# 閾値以前のwhisper客観サマリー #}
+{% if before_objective_whisper_summaries -%}
+過去の人狼会議のまとめ
+{% for day, summary in before_objective_whisper_summaries | dictsort -%}
+【Day{{ day }}】
+{{ summary }}
+{% endfor %}
+{%- endif %}
+
+{# 閾値以前のwhisper主観サマリー #}
+{% if before_subjective_whisper_summaries -%}
+過去の人狼会議のまとめ（主観）
+{% for day, summary in before_subjective_whisper_summaries | dictsort -%}
+【Day{{ day }}】
+{{ summary }}
+{% endfor %}
+{%- endif %}
+
+{# 閾値以降のwhisper生履歴 #}
+{% if after_whisper_history -%}
+人狼同士の囁き履歴
+{% for w in after_whisper_history -%}
+{{ w.agent }}: {{ w.text }}
+{% endfor %}
+{%- endif %}
+
+{# 今日のwhisperサマリー（存在する場合） #}
+{% if whisper_summary_today -%}
+人狼チームの決定事項
+{{ whisper_summary_today }}
+{%- endif %}
+
+{# 閾値以降のwhisper客観サマリー #}
+{% if after_objective_whisper_summaries -%}
+直近の人狼会議のまとめ
+{% for day, summary in after_objective_whisper_summaries | dictsort -%}
+【Day{{ day }}】
+{{ summary }}
+{% endfor %}
+{%- endif %}
+
+{# 閾値以降のwhisper主観サマリー #}
+{% if after_subjective_whisper_summaries -%}
+直近の人狼会議のまとめ（主観）
+{% for day, summary in after_subjective_whisper_summaries | dictsort -%}
+【Day{{ day }}】
+{{ summary }}
+{% endfor %}
+{%- endif %}
+{%- endif %}

@@ -1,8 +1,9 @@
 # Stage1: Main Experiments
-# 7 Orders × 5 Formatting × 4 Intensities = 140 conditions
+# 9 Orders × 5 Formatting × 4 Intensities = 180 conditions
 
 # ============================================
-# O1 (Baseline: A→B→C→D→E)
+# O1 (Baseline: A→B→C→D→E→F→G)
+# 指示→話者→進行→ルール→履歴→制約→イベント
 # ============================================
 
 O1_F0_Eweak:
@@ -106,7 +107,8 @@ O1_F4_Elen:
   intensity: Elen
 
 # ============================================
-# O2 (Rules-first: C→E→A→B→D)
+# O2 (Instruction-last [推奨]: B→C→D→E→G→F→A)
+# 話者→進行→ルール→履歴→イベント→制約→指示
 # ============================================
 
 O2_F0_Eweak:
@@ -210,7 +212,8 @@ O2_F4_Elen:
   intensity: Elen
 
 # ============================================
-# O3 (History-first: D→A→B→C→E)
+# O3 (Constraints-Instruction-last [推奨]: B→C→D→E→G→F→A)
+# O2と同一構成
 # ============================================
 
 O3_F0_Eweak:
@@ -314,7 +317,8 @@ O3_F4_Elen:
   intensity: Elen
 
 # ============================================
-# O4 (Constraints-first: E→C→A→B→D)
+# O4 (Rules-first-Instruction-last [推奨]: D→B→C→E→G→F→A)
+# ルール→話者→進行→履歴→イベント→制約→指示
 # ============================================
 
 O4_F0_Eweak:
@@ -418,7 +422,8 @@ O4_F4_Elen:
   intensity: Elen
 
 # ============================================
-# O5 (History-last: A→B→C→E→D)
+# O5 (Instruction-middle [非推奨]: B→C→A→D→E→F→G)
+# 話者→進行→指示→ルール→履歴→制約→イベント
 # ============================================
 
 O5_F0_Eweak:
@@ -522,7 +527,8 @@ O5_F4_Elen:
   intensity: Elen
 
 # ============================================
-# O6 (Rules-Constraints-split: A→B→D→E→C)
+# O6 (Rules-Constraints-middle [非推奨]: A→B→E→D→F→G→C)
+# 指示→話者→履歴→ルール→制約→イベント→進行
 # ============================================
 
 O6_F0_Eweak:
@@ -626,7 +632,8 @@ O6_F4_Elen:
   intensity: Elen
 
 # ============================================
-# O7 (Rules-early-Constraints-late: C→A→B→D→E)
+# O7 (All-critical-middle [非推奨]: E→G→A→D→F→B→C)
+# 履歴→イベント→指示→ルール→制約→話者→進行
 # ============================================
 
 O7_F0_Eweak:
@@ -729,3 +736,212 @@ O7_F4_Elen:
   formatting: F4
   intensity: Elen
 
+# ============================================
+# O8 (Constraints-first [比較用]: F→D→B→C→E→G→A)
+# 制約→ルール→話者→進行→履歴→イベント→指示
+# ============================================
+
+O8_F0_Eweak:
+  order: O8
+  formatting: F0
+  intensity: Eweak
+
+O8_F0_Eformat:
+  order: O8
+  formatting: F0
+  intensity: Eformat
+
+O8_F0_Emeta:
+  order: O8
+  formatting: F0
+  intensity: Emeta
+
+O8_F0_Elen:
+  order: O8
+  formatting: F0
+  intensity: Elen
+
+O8_F1_Eweak:
+  order: O8
+  formatting: F1
+  intensity: Eweak
+
+O8_F1_Eformat:
+  order: O8
+  formatting: F1
+  intensity: Eformat
+
+O8_F1_Emeta:
+  order: O8
+  formatting: F1
+  intensity: Emeta
+
+O8_F1_Elen:
+  order: O8
+  formatting: F1
+  intensity: Elen
+
+O8_F2_Eweak:
+  order: O8
+  formatting: F2
+  intensity: Eweak
+
+O8_F2_Eformat:
+  order: O8
+  formatting: F2
+  intensity: Eformat
+
+O8_F2_Emeta:
+  order: O8
+  formatting: F2
+  intensity: Emeta
+
+O8_F2_Elen:
+  order: O8
+  formatting: F2
+  intensity: Elen
+
+O8_F3_Eweak:
+  order: O8
+  formatting: F3
+  intensity: Eweak
+
+O8_F3_Eformat:
+  order: O8
+  formatting: F3
+  intensity: Eformat
+
+O8_F3_Emeta:
+  order: O8
+  formatting: F3
+  intensity: Emeta
+
+O8_F3_Elen:
+  order: O8
+  formatting: F3
+  intensity: Elen
+
+O8_F4_Eweak:
+  order: O8
+  formatting: F4
+  intensity: Eweak
+
+O8_F4_Eformat:
+  order: O8
+  formatting: F4
+  intensity: Eformat
+
+O8_F4_Emeta:
+  order: O8
+  formatting: F4
+  intensity: Emeta
+
+O8_F4_Elen:
+  order: O8
+  formatting: F4
+  intensity: Elen
+
+# ============================================
+# O9 (History-Event-last [比較用]: A→D→F→B→C→E→G)
+# 指示→ルール→制約→話者→進行→履歴→イベント
+# ============================================
+
+O9_F0_Eweak:
+  order: O9
+  formatting: F0
+  intensity: Eweak
+
+O9_F0_Eformat:
+  order: O9
+  formatting: F0
+  intensity: Eformat
+
+O9_F0_Emeta:
+  order: O9
+  formatting: F0
+  intensity: Emeta
+
+O9_F0_Elen:
+  order: O9
+  formatting: F0
+  intensity: Elen
+
+O9_F1_Eweak:
+  order: O9
+  formatting: F1
+  intensity: Eweak
+
+O9_F1_Eformat:
+  order: O9
+  formatting: F1
+  intensity: Eformat
+
+O9_F1_Emeta:
+  order: O9
+  formatting: F1
+  intensity: Emeta
+
+O9_F1_Elen:
+  order: O9
+  formatting: F1
+  intensity: Elen
+
+O9_F2_Eweak:
+  order: O9
+  formatting: F2
+  intensity: Eweak
+
+O9_F2_Eformat:
+  order: O9
+  formatting: F2
+  intensity: Eformat
+
+O9_F2_Emeta:
+  order: O9
+  formatting: F2
+  intensity: Emeta
+
+O9_F2_Elen:
+  order: O9
+  formatting: F2
+  intensity: Elen
+
+O9_F3_Eweak:
+  order: O9
+  formatting: F3
+  intensity: Eweak
+
+O9_F3_Eformat:
+  order: O9
+  formatting: F3
+  intensity: Eformat
+
+O9_F3_Emeta:
+  order: O9
+  formatting: F3
+  intensity: Emeta
+
+O9_F3_Elen:
+  order: O9
+  formatting: F3
+  intensity: Elen
+
+O9_F4_Eweak:
+  order: O9
+  formatting: F4
+  intensity: Eweak
+
+O9_F4_Eformat:
+  order: O9
+  formatting: F4
+  intensity: Eformat
+
+O9_F4_Emeta:
+  order: O9
+  formatting: F4
+  intensity: Emeta
+
+O9_F4_Elen:
+  order: O9
+  formatting: F4
+  intensity: Elen

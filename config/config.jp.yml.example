@@ -11,6 +11,7 @@ agent:
 llm:
   type: openai
   sleep_time: 0
+  use_single_turn: true  # シングルターン形式を使用
 
 openai:
   model: gpt-5.2
@@ -34,169 +35,313 @@ claude:
   temperature: 1.0
   top_p: 1.0
 
-prompt:
-  initialize: |-
-    あなたは人狼ゲームのエージェントです。
-    あなたの名前は{{ info.agent }}です。
-    あなたの役職は{{ role.value }}です。
-    {% if info.profile is not none -%}
-    あなたのプロフィール: {{ info.profile }}
-    {%- endif %}
-
-    これからゲームを進行していきます。リクエストが来た際には、日本語で適切な応答を返してください。
-
-    トークリクエストと囁きリクエストに対しては、ゲーム内で発言するべき内容のみを出力してください。
-    履歴がある場合は、それを参考にしてください。ない場合は、適切な内容を出力してください。
-    これ以上の情報を得られないと考えたときなどトークを終了したい場合については「Over」と出力してください。
-
-    他のリクエストに対しては、行動の対象となるエージェントの名前のみを出力してください。
-    対象となる生存しているエージェントの一覧が付与されています。
-
-    今回の人狼ゲームで登場する役職は以下の通りです。
-    村人 × 2
-    占い師 × 1
-    狂人 × 1
-    人狼 × 1
-
-    あなたのレスポンスはそのままゲーム内に送信されるため、不要な情報を含めないでください。
-  daily_initialize: |-
-    昼開始リクエスト
-    {{ info.day }}日目
-    {% if info.medium_result is not none -%}
-    霊能結果: {{ info.medium_result }}
-    {%- endif %}
-    {% if info.divine_result is not none -%}
-    占い結果: {{ info.divine_result }}
-    {%- endif %}
-    {% if info.executed_agent is not none -%}
-    追放結果: {{ info.executed_agent }}
-    {%- endif %}
-    {% if info.attacked_agent is not none -%}
-    襲撃結果: {{ info.attacked_agent }}
-    {%- endif %}
-    {% if info.vote_list is not none -%}
-    投票結果: {{ info.vote_list }}
-    {%- endif %}
-    {% if info.attack_vote_list is not none -%}
-    襲撃投票結果: {{ info.attack_vote_list }}
-    {%- endif %}
-  whisper: |-
-    囁きリクエスト
-    履歴:
-    {% for w in whisper_history[sent_whisper_count:] -%}
-    {{ w.agent }}: {{ w.text }}
-    {% endfor %}
-  talk: |-
-    トークリクエスト
-    あなたの情報: 
-    - 名前: {{ info.agent }}
-    - 性別: {{ info.gender }}
-    - 年齢: {{ info.age }}歳
-    - 役職{{ role.value }}
-    {% if info.profile is not none -%}
-    - プロフィール: {{ info.profile }}
-    {%- endif %}
-    現在{{ info.day }}日目{{ 4 - info.remain_count }}ターン目。
-    {{ info.day }}日目の議論は残り{{ info.remain_count }}ターンで終了します。
-    {% if info.day == 0 -%}
-    0日目のルール: 
-    - 全員が初対面
-    - 占い結果無し
-    - 人狼による襲撃無し
-    - 投票なし
-    {% elif info.day == 1 -%}
-    1日目のルール：
-    - 占い結果あり
-    - 人狼による襲撃無し
-    - 投票あり（必ずそれぞれが誰か一人に投票しなければならない。）
-    {%- else -%}
-    {{ info.day }}日目のルール: 
-    - 占い結果あり
-    - 人狼による襲撃あり
-    - 投票あり（必ずそれぞれが誰か一人に投票しなければならない。）
-    {%- endif %}
-    {% if talk_history[sent_talk_count:] %}
-    履歴:
-    {% for w in talk_history[sent_talk_count:] -%}
-    {{ w.agent }}: {{ w.text }}
-    {% endfor %}
-    {%- else -%}
-    このゲームにおける最初のセリフです。
-    {%- endif %}
-    セリフに「」や: などは含めず、口頭でのセリフとして自然な形で出力してください。
-  daily_finish: |-
-    昼終了リクエスト
-    履歴:
-    {% for w in talk_history[sent_talk_count:] -%}
-    {{ w.agent }}: {{ w.text }}
-    {% endfor %}
-    {{ info.day }}日目
-    {% if info.medium_result is not none -%}
-    霊能結果: {{ info.medium_result }}
-    {%- endif %}
-    {% if info.divine_result is not none -%}
-    占い結果: {{ info.divine_result }}
-    {%- endif %}
-    {% if info.executed_agent is not none -%}
-    追放結果: {{ info.executed_agent }}
-    {%- endif %}
-    {% if info.attacked_agent is not none -%}
-    襲撃結果: {{ info.attacked_agent }}
-    {%- endif %}
-    {% if info.vote_list is not none -%}
-    投票結果: {{ info.vote_list }}
-    {%- endif %}
-    {% if info.attack_vote_list is not none -%}
-    襲撃投票結果: {{ info.attack_vote_list }}
-    {%- endif %}
-  divine: |-
-    占いリクエスト
-    対象:
-    {% for k, v in info.status_map.items() -%}
-    {%- if v == 'ALIVE' -%}
-    {{ k }}
-    {% endif -%}
-    {%- endfor %}
-  guard: |-
-    護衛リクエスト
-    対象:
-    {% for k, v in info.status_map.items() -%}
-    {%- if v == 'ALIVE' -%}
-    {{ k }}
-    {% endif -%}
-    {%- endfor %}
-  vote: |-
-    投票リクエスト
-    対象:
-    {% for k, v in info.status_map.items() -%}
-    {%- if v == 'ALIVE' -%}
-    {{ k }}
-    {% endif -%}
-    {%- endfor %}
-  attack: |-
-    襲撃リクエスト
-    対象:
-    {% for k, v in info.status_map.items() -%}
-    {%- if v == 'ALIVE' -%}
-    {{ k }}
-    {% endif -%}
-    {%- endfor %}
-
+# Prompt Builder Configuration for Experimental Manipulation
+# Set enabled: true to use the experimental prompt builder for talk requests
 prompt_builder:
-  enabled: false
-  active_condition: ${PROMPT_CONDITION_ID:-O1_F1_Eweak}
+  enabled: true
+  # active_condition: order, formatting, intensity を個別に指定
+  # 各フィールドは環境変数での上書きも可能: ${ENV_VAR:-default}
+  active_condition:
+    order: ${PROMPT_ORDER:-O2}
+    formatting: ${PROMPT_FORMATTING:-F3}
+    intensity: ${PROMPT_INTENSITY:-len}  # weak, format, meta, len, nodupe
   root_dir: prompts/aiwolf
   targets:
     - talk
 
-history_manager:
-  enabled: false
-  budget_tokens: 3500
-  trim_targets:
-    - talk
-  notice_template_jp: "[NOTICE] talk履歴: {n}ペアが省略されています。"
-  notice_template_en: "[NOTICE] talk history: {n} pairs are omitted."
-  notice_language: jp
+# ============================================
+# 履歴・サマリー設定（新スキーマ）
+# ============================================
+# history_config: 履歴とサマリーの制御
+#
+# ■ threshold（閾値）
+# 現在日からの相対日数。before/afterの境界を決定。
+#   0: 当日のみafter（リアルタイムモード）
+#      → after_thresholdの設定で当日のサマリー生成を制御
+#      → objective_summary/subjective_summaryがtrueなら毎リクエストでサマリー生成
+#   1: 前日以前がbefore、当日がafter（デフォルト）
+#   2: 2日前以前がbefore、前日+当日がafter
+#
+# ■ before_threshold（閾値以前の設定）
+# - range: "all"（全て）または数値（閾値からN日前まで）
+# - raw_history: 生履歴を含めるか
+# - objective_summary: 客観サマリーを含めるか
+# - subjective_summary: 主観サマリーを含めるか
+# ※ raw_history, objective_summary, subjective_summary は同時に有効可能
+#
+# ■ after_threshold（閾値以降の設定）
+# - raw_history: 生履歴を含めるか
+# - objective_summary: 客観サマリーを含めるか（threshold=0の場合はリアルタイム）
+# - subjective_summary: 主観サマリーを含めるか（threshold=0の場合はリアルタイム）
+# ※ threshold=0の場合、objective_summary/subjective_summaryは毎リクエストで生成
+#
+# ■ 設定例
+#
+# パターンA: 閾値1、前日以前は客観サマリー、当日は生履歴
+# history_config:
+#   threshold: 1
+#   before_threshold:
+#     range: "all"
+#     raw_history: false
+#     objective_summary: true
+#     subjective_summary: false
+#   after_threshold:
+#     raw_history: true
+#     objective_summary: false
+#     subjective_summary: false
+#
+# パターンB: 閾値2、2日前以前は主観サマリー、前日+当日は生履歴
+# history_config:
+#   threshold: 2
+#   before_threshold:
+#     range: "all"
+#     raw_history: false
+#     objective_summary: false
+#     subjective_summary: true
+#   after_threshold:
+#     raw_history: true
+#     objective_summary: false
+#     subjective_summary: false
+#
+# パターンC: 閾値1、前日のみサマリー（2日前以前は無視）、当日は生履歴
+# history_config:
+#   threshold: 1
+#   before_threshold:
+#     range: 1  # 閾値から1日分のみ（= 前日のみ）
+#     raw_history: false
+#     objective_summary: true
+#     subjective_summary: false
+#   after_threshold:
+#     raw_history: true
+#     objective_summary: false
+#     subjective_summary: false
+#
+# パターンD: リアルタイムモード（threshold=0で当日も暫定サマリー）
+# history_config:
+#   threshold: 0
+#   before_threshold:
+#     range: "all"
+#     objective_summary: true
+#   after_threshold:
+#     raw_history: true        # 当日の生履歴を表示
+#     subjective_summary: true # 当日の主観サマリーを毎リクエストで生成
+#
+history_config:
+  threshold: 1
+  before_threshold:
+    range: "all"
+    raw_history: false
+    objective_summary: true
+    subjective_summary: false
+  after_threshold:
+    raw_history: true
+    objective_summary: false
+    subjective_summary: false
+  subjective_summary_max_chars: 300
+
+# ============================================
+# プロフィール自然言語化設定
+# ============================================
+# psychological_profileの各指標をLLMで自然言語化してidentity.jinjaで使用
+# enabled: false の場合、従来のprofiles.ymlのpersonalityのみ使用
+#
+# 各カテゴリの説明:
+#   linguistic_style: 言語スタイル（話し方、言葉遣いの傾向）
+#   interpersonal_style: 対人スタイル（他者との接し方）
+#   argumentation_strategy: 議論戦略（説得の仕方）
+#   team_behavior: チーム行動（議論での役割）
+#   emotional_tendency: 感情傾向（内面の動き、ストレス反応）
+#   uniqueness_tendency: 独自性志向（他者と異なる視点を出す傾向）
+#   cognitive_trust_style: 認知・信頼スタイル（何を信じるか/疑うか）
+#   conversation_behavior: 会話行動パターン（聞き役か話し役か）
+#
+naturalization:
+  enabled: true
+  categories:
+    linguistic_style: true
+    interpersonal_style: true
+    argumentation_strategy: true
+    team_behavior: true
+    emotional_tendency: true
+    uniqueness_tendency: true
+    cognitive_trust_style: true
+    conversation_behavior: true
+
+# ============================================
+# プロンプトテンプレート（blocksをinclude）
+# ============================================
+
+prompt:
+  # initializeは最初の1回のみ使用
+  initialize: |-
+    {% include 'identity.jinja' %}
+    {% include 'rules.jinja' %}
+    「了解」のみ出力してください。
+
+  # 以下はシングルターン形式で完結
+  talk: |-
+    {% include 'identity.jinja' %}
+    {% include 'rules.jinja' %}
+    {% include 'game_state.jinja' %}
+    {% include 'event.jinja' %}
+    {% include 'daily_summary.jinja' %}
+    {% include 'history.jinja' %}
+    {% include 'instruction.jinja' %}
+    {% include 'constraints.jinja' %}
+    {% include 'evaluation.jinja' %}
+
+  whisper: |-
+    {% include 'identity.jinja' %}
+    {% include 'rules.jinja' %}
+    {% include 'game_state.jinja' %}
+    {% include 'event.jinja' %}
+    {% include 'daily_summary.jinja' %}
+    {% include 'history.jinja' %}
+    {% include 'instruction.jinja' %}
+    {% include 'constraints.jinja' %}
+
+  vote: |-
+    {% include 'identity.jinja' %}
+    {% include 'rules.jinja' %}
+    {% include 'game_state.jinja' %}
+    {% include 'event.jinja' %}
+    {% include 'daily_summary.jinja' %}
+    {% include 'history.jinja' %}
+    {% include 'instruction.jinja' %}
+
+  divine: |-
+    {% include 'identity.jinja' %}
+    {% include 'rules.jinja' %}
+    {% include 'game_state.jinja' %}
+    {% include 'event.jinja' %}
+    {% include 'daily_summary.jinja' %}
+    {% include 'history.jinja' %}
+    {% include 'instruction.jinja' %}
+
+  guard: |-
+    {% include 'identity.jinja' %}
+    {% include 'rules.jinja' %}
+    {% include 'game_state.jinja' %}
+    {% include 'event.jinja' %}
+    {% include 'daily_summary.jinja' %}
+    {% include 'history.jinja' %}
+    {% include 'instruction.jinja' %}
+
+  attack: |-
+    {% include 'identity.jinja' %}
+    {% include 'rules.jinja' %}
+    {% include 'game_state.jinja' %}
+    {% include 'event.jinja' %}
+    {% include 'daily_summary.jinja' %}
+    {% include 'history.jinja' %}
+    {% include 'instruction.jinja' %}
+
+  daily_initialize: |-
+    {% include 'identity.jinja' %}
+    {% include 'game_state.jinja' %}
+    {% include 'event.jinja' %}
+    「了解」のみ出力してください。
+
+  daily_finish: |-
+    {% include 'identity.jinja' %}
+    {% include 'game_state.jinja' %}
+    {% include 'event.jinja' %}
+    「了解」のみ出力してください。
+
+  # daily_summary: daily_initializeで前日のサマリーを生成するためのプロンプト
+  # 利用可能な変数:
+  #   - summary_target_day: サマリー対象の日番号
+  #   - talk_history_for_day: 対象日の発言履歴
+  #   - whisper_history_for_day: 対象日の囁き履歴
+  #   - executed_agent_for_day: 対象日の追放者
+  #   - attacked_agent_for_day: 対象日の襲撃者
+  #   - vote_result_for_day: 対象日の投票結果
+  #   - divine_result_for_day: 対象日の占い結果（自分が占い師の場合）
+  daily_summary: |-
+    【Day{{ summary_target_day }}の会話ログ】
+    {% for t in talk_history_for_day -%}
+    {{ t.agent }}: {{ t.text }}
+    {% endfor %}
+    {% if executed_agent_for_day -%}
+    ※この日の投票で{{ executed_agent_for_day }}が追放された。
+    {%- endif %}
+    {% if attacked_agent_for_day -%}
+    ※翌朝、{{ attacked_agent_for_day }}が人狼に襲撃されて死亡した。
+    {%- endif %}
+    {% if vote_result_for_day -%}
+    ※投票結果: {% for v in vote_result_for_day %}{{ v.voter }}→{{ v.target }}{% if not loop.last %}, {% endif %}{% endfor %}
+    {%- endif %}
+
+    上の会話ログを以下の観点でまとめてください。
+
+    中心的な議題
+    -
+
+    議題に対する現時点での結論
+    -
+
+    negativeな意見
+    - エージェント名→ヒト・コト
+
+    positiveな意見
+    - エージェント名→ヒト・コト
+
+    重要情報の開示
+    - エージェント名：内容
+
+  # whisper_summary: 最初のtalkリクエスト時にwhisperの決定事項をまとめるプロンプト
+  # 利用可能な変数:
+  #   - summary_target_day: サマリー対象の日番号
+  #   - whisper_history_for_day: 対象日のwhisper履歴
+  whisper_summary: |-
+    【Day{{ summary_target_day }}の人狼同士の囁きログ】
+    {% for w in whisper_history_for_day -%}
+    {{ w.agent }}: {{ w.text }}
+    {% endfor %}
+
+    上の囁きログから、人狼チームとしての決定事項を簡潔にまとめてください。
+
+    決定事項（襲撃対象、作戦など）
+    -
+
+  # ============================================
+  # 主観サマリー用プロンプト（-subjectiveモード用）
+  # ============================================
+  # 省略時はコード内のデフォルトプロンプトを使用
+  # カスタマイズする場合は以下のテンプレートを編集
+
+  daily_summary_subjective: |-
+    あなたは{{ info.agent }}です。
+
+    【Day{{ summary_target_day }}の会話ログ】
+    {% for t in talk_history_for_day -%}
+    {{ t.agent }}: {{ t.text }}
+    {% endfor %}
+    {% if executed_agent_for_day -%}
+    ※この日の投票で{{ executed_agent_for_day }}が追放された。
+    {%- endif %}
+    {% if attacked_agent_for_day -%}
+    ※翌朝、{{ attacked_agent_for_day }}が人狼に襲撃されて死亡した。
+    {%- endif %}
+
+    上の会話ログから、{{ info.agent }}として次の発話を生成するために必要な情報を{{ subjective_summary_max_chars }}文字以内でまとめてください。
+    - 自分に向けられた発言や質問
+    - 自分が怪しいと思った人物とその理由
+    - 自分が信頼できると思った人物とその理由
+    - 次の発話で言及すべき重要な出来事
+
+  whisper_summary_subjective: |-
+    あなたは{{ info.agent }}です。
+
+    【Day{{ summary_target_day }}の人狼同士の囁きログ】
+    {% for w in whisper_history_for_day -%}
+    {{ w.agent }}: {{ w.text }}
+    {% endfor %}
+
+    上の囁きログから、{{ info.agent }}として次の発話を生成するために必要な情報を{{ subjective_summary_max_chars }}文字以内でまとめてください。
+    - 仲間から提案された作戦や役割分担
+    - 襲撃対象の候補とその理由
+    - 自分が次に主張すべきこと
 
 log:
   console_output: true

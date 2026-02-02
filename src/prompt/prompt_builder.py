@@ -45,24 +45,29 @@ class PromptBuilder:
         ブロックテンプレートをファイルから読み込む。
 
         Args:
-            block_id: Block identifier (A, B, C, D, E)
-            intensity: Intensity level for E block (Eweak, Emid)
+            block_id: Block identifier (A, B, C, D, E, F, G)
+            intensity: Intensity level for G block (Eweak, Eformat, etc.)
 
         Returns:
             Block template content
         """
-        if block_id == "E" and intensity:
+        if block_id == "G" and intensity:
             file_name = f"{self.intensities[intensity]}.jinja"
         else:
             block_names = {
-                "A": "A_speaker.jinja",
-                "B": "B_progress.jinja",
-                "C": "C_rules.jinja",
-                "D": "D_history.jinja",
+                "A": "instruction.jinja",
+                "B": "identity.jinja",
+                "C": "rules.jinja",
+                "D": "game_state.jinja",
+                "E": "event.jinja",
+                "F": "history.jinja",
+                "G": "constraints.jinja",
+                "H": "daily_summary.jinja",
+                "I": "evaluation.jinja",
             }
             file_name = block_names.get(block_id, f"{block_id}.jinja")
 
-        cache_key = f"{block_id}_{intensity}" if block_id == "E" else block_id
+        cache_key = f"{block_id}_{intensity}" if block_id == "G" else block_id
         if cache_key in self._block_cache:
             return self._block_cache[cache_key]
 

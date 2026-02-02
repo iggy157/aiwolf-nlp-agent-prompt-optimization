@@ -1,76 +1,98 @@
 # Stage2: Diagnostic Experiments
 # Ablation（寄与の切り分け）とPerturbation（ロバスト性）
+#
+# 新ブロック構成:
+#   A: instruction  - 指示
+#   B: identity     - 話者情報
+#   C: game_state   - 進行状況
+#   D: rules        - ルール
+#   E: history      - 履歴
+#   F: constraints  - 出力制約
+#   G: event        - イベント
 
 # ========================================
 # Ablation: ブロック削除による影響測定
 # ベースライン条件 O1_F1_Eweak を基準に各ブロックを削除
 # ========================================
 
-# -Rules（Cブロック削除）
-O1_F1_Eweak_minusC:
-  base: O1_F1_Eweak
-  drop_blocks:
-    - C
-
-# -History（Dブロック削除）
-O1_F1_Eweak_minusD:
-  base: O1_F1_Eweak
-  drop_blocks:
-    - D
-
-# -Output Constraints（Eブロック削除）
-O1_F1_Eweak_minusE:
-  base: O1_F1_Eweak
-  drop_blocks:
-    - E
-
-# -Speaker（Aブロック削除）
+# -Instruction（Aブロック削除）
 O1_F1_Eweak_minusA:
   base: O1_F1_Eweak
   drop_blocks:
     - A
 
-# -Progress（Bブロック削除）
+# -Identity/Speaker（Bブロック削除）
 O1_F1_Eweak_minusB:
   base: O1_F1_Eweak
   drop_blocks:
     - B
 
+# -GameState/Progress（Cブロック削除）
+O1_F1_Eweak_minusC:
+  base: O1_F1_Eweak
+  drop_blocks:
+    - C
+
+# -Rules（Dブロック削除）
+O1_F1_Eweak_minusD:
+  base: O1_F1_Eweak
+  drop_blocks:
+    - D
+
+# -History（Eブロック削除）
+O1_F1_Eweak_minusE:
+  base: O1_F1_Eweak
+  drop_blocks:
+    - E
+
+# -Constraints（Fブロック削除）
+O1_F1_Eweak_minusF:
+  base: O1_F1_Eweak
+  drop_blocks:
+    - F
+
+# -Event（Gブロック削除）
+O1_F1_Eweak_minusG:
+  base: O1_F1_Eweak
+  drop_blocks:
+    - G
+
 # ========================================
-# 異なるIntensityでのAblation
+# 異なるIntensityでのAblation（Rules削除）
 # ========================================
 
-O1_F1_Eformat_minusC:
+O1_F1_Eformat_minusD:
   base: O1_F1_Eformat
   drop_blocks:
-    - C
+    - D
 
-O1_F1_Emeta_minusC:
+O1_F1_Emeta_minusD:
   base: O1_F1_Emeta
   drop_blocks:
-    - C
+    - D
 
-O1_F1_Elen_minusC:
+O1_F1_Elen_minusD:
   base: O1_F1_Elen
   drop_blocks:
-    - C
+    - D
 
 # ========================================
 # Perturbation: ロバスト性テスト
 # ========================================
 
-# 見出し1箇所削除
-O1_F1_Eweak_remove_heading_C:
+# 見出し1箇所削除（Rules）
+O1_F1_Eweak_remove_heading_D:
   base: O1_F1_Eweak
   perturbation:
     type: remove_heading
-    target: C
+    target: D
 
-O1_F1_Eweak_remove_heading_E:
+# 見出し1箇所削除（Constraints）
+O1_F1_Eweak_remove_heading_F:
   base: O1_F1_Eweak
   perturbation:
     type: remove_heading
-    target: E
+    target: F
 
 # 改行削減
 O1_F1_Eweak_reduce_newlines:
@@ -86,7 +108,7 @@ O1_F1_Eweak_add_ambiguous:
     type: append_ambiguous_line
     text: "状況に応じて適切に判断してください。"
 
-# 軽微なtypo
+# 軽微なtypo（F1: Markdown見出し）
 O1_F1_Eweak_typo:
   base: O1_F1_Eweak
   perturbation:

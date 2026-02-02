@@ -1,0 +1,16 @@
+{% if info.remain_count is not none -%}
+現在{{ info.day }}日目{{ 4 - info.remain_count }}ターン目。
+{% if info.remain_count == 0 -%}
+これが{{ info.day }}日目最後のターンです。
+{%- else -%}
+{{ info.day }}日目の議論は残り{{ 1 + info.remain_count }}ターンで終了します。
+{%- endif %}
+{%- else -%}
+現在{{ info.day }}日目。
+{%- endif %}
+
+生存者: {% for k, v in info.status_map.items() if v == 'ALIVE' %}{{ k }}{% if not loop.last %}, {% endif %}{% endfor %}
+
+{% if dead_agents -%}
+死亡者: {% for agent in dead_agents %}{{ agent }}{% if not loop.last %}, {% endif %}{% endfor %}
+{%- endif %}
