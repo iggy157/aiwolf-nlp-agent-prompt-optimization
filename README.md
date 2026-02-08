@@ -81,7 +81,7 @@ python src/main.py
 
 ## プロンプト構成
 
-プロンプトは7つのブロックで構成されます：
+プロンプトは11のブロックで構成されます：
 
 | ID | ファイル | 内容 |
 |----|----------|------|
@@ -92,16 +92,30 @@ python src/main.py
 | E | `event.jinja` | イベント履歴（占い結果等） |
 | F | `history.jinja` | 発言/囁き履歴 |
 | G | `constraints.jinja` | 出力制約 |
+| H | `daily_summary.jinja` | 過去の日のサマリー |
+| I | `evaluation.jinja` | 評価基準 |
+| J | `immediate_context.jinja` | 直近の質問・意見（応答すべき文脈） |
+| K | `exit_condition.jinja` | over判定条件 |
 
 ### Order（順序）
 
-| ID | 順序 | 特徴 |
-|----|------|------|
-| O1 | A→B→C→D→E→F→G | Baseline |
-| O2 | B→C→D→E→F→G→A | 指示を末尾に（推奨） |
-| O3 | C→B→D→E→F→G→A | ルールを先頭に |
-| O4 | G→C→B→D→E→F→A | 制約を先頭、指示を末尾に |
-| O5 | A→G→C→B→D→E→F | 履歴を末尾に |
+| ID | 特徴 |
+|----|------|
+| O1 | Baseline（A→B→C→D→E→H→F→J→K→G→I） |
+| O2 | Context→History→Task（推奨） |
+| O3 | Rules-first + Task-last（推奨） |
+| O4 | Constraints-first + Instruction-last（推奨） |
+| O5 | History-last（推奨） |
+| O6 | History-first（比較用） |
+| O7 | Sandwich型（比較用） |
+| O8 | Task-buried（非推奨） |
+| O9 | Constraints-buried（非推奨） |
+| O10 | All-critical-buried（非推奨） |
+| O11 | 直近文脈強調型（推奨） |
+| O12 | タスク先頭型（推奨） |
+| O13 | Sandwich型改（推奨） |
+
+詳細は `config/prompt/orders.yml` を参照。
 
 ### Formatting（書式）
 
@@ -112,6 +126,7 @@ python src/main.py
 | F2 | セパレータ | `[[ RULES ]]` |
 | F3 | 日本語記号 | `【ルール】` |
 | F4 | 短文段落 | 箇条書き → 文形式 |
+| F5 | XML構造化 | `<rules>...</rules>` |
 
 ### Intensity（制約強度）
 
@@ -123,6 +138,7 @@ python src/main.py
 | format | weak + 記号禁止 |
 | meta | format + メタ発言禁止 |
 | len | meta + 長さ制約 |
+| nodupe | len + 重複回避 |
 
 ### 履歴・サマリー設定
 
@@ -221,13 +237,17 @@ config/
     intensities.yml       # 強度定義
 
 prompts/aiwolf/blocks/    # プロンプトテンプレート
-  instruction.jinja
-  identity.jinja
-  rules.jinja
-  game_state.jinja
-  event.jinja
-  history.jinja
-  constraints.jinja
+  instruction.jinja       # A: 行動指示
+  identity.jinja          # B: 話者情報
+  rules.jinja             # C: ゲームルール
+  game_state.jinja        # D: 進行状況
+  event.jinja             # E: イベント履歴
+  history.jinja           # F: 発言/囁き履歴
+  constraints.jinja       # G: 出力制約
+  daily_summary.jinja     # H: 過去の日のサマリー
+  evaluation.jinja        # I: 評価基準
+  immediate_context.jinja # J: 直近の質問・意見
+  exit_condition.jinja    # K: over判定条件
 
 src/
   main.py                 # エントリーポイント

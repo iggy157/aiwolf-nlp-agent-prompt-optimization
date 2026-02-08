@@ -1,0 +1,8 @@
+{# J: 応答すべき直近文脈 #}
+{% if responded_to %}
+<respond_to>
+{{ responded_to }}
+</respond_to>
+
+履歴と上記の発言を踏まえて次発話を生成してください。
+{% endif %}

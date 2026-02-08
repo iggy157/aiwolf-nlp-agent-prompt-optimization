@@ -64,6 +64,8 @@ class PromptBuilder:
                 "G": "constraints.jinja",
                 "H": "daily_summary.jinja",
                 "I": "evaluation.jinja",
+                "J": "immediate_context.jinja",
+                "K": "exit_condition.jinja",
             }
             file_name = block_names.get(block_id, f"{block_id}.jinja")
 
@@ -178,6 +180,7 @@ class PromptBuilder:
         parts = []
         separator_line = fmt_config.get("block_separator_line", "")
         convert_to_prose = fmt_config.get("convert_to_prose", False)
+        use_xml_closing_tags = fmt_config.get("use_xml_closing_tags", False)
 
         for block_id in block_ids:
             block_content = self._load_block(block_id, intensity_id)
@@ -198,7 +201,11 @@ class PromptBuilder:
                             continue
 
                     formatted_heading = self._format_heading(heading, fmt_config, perturbation)
-                    parts.append(f"{formatted_heading}\n{block_content.strip()}")
+                    # XML closing tag support
+                    if use_xml_closing_tags:
+                        parts.append(f"{formatted_heading}\n{block_content.strip()}\n</{heading}>")
+                    else:
+                        parts.append(f"{formatted_heading}\n{block_content.strip()}")
                 else:
                     parts.append(block_content.strip())
             else:

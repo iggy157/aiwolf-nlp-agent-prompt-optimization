@@ -1,0 +1,107 @@
+{
+  "model": "gpt-5.2",
+  "pricing_per_1m_tokens": {
+    "input_usd": 1.75,
+    "output_usd": 14.0
+  },
+  "agents": {
+    "kanolab5": {
+      "input_tokens": 2908,
+      "output_tokens": 272,
+      "total_tokens": 3180,
+      "llm_calls": 2,
+      "cost_usd": 0.008897
+    },
+    "kanolab4": {
+      "input_tokens": 2837,
+      "output_tokens": 261,
+      "total_tokens": 3098,
+      "llm_calls": 2,
+      "cost_usd": 0.008619
+    },
+    "kanolab9": {
+      "input_tokens": 2937,
+      "output_tokens": 258,
+      "total_tokens": 3195,
+      "llm_calls": 2,
+      "cost_usd": 0.008752
+    },
+    "kanolab13": {
+      "input_tokens": 3314,
+      "output_tokens": 319,
+      "total_tokens": 3633,
+      "llm_calls": 2,
+      "cost_usd": 0.010266
+    },
+    "kanolab10": {
+      "input_tokens": 3284,
+      "output_tokens": 316,
+      "total_tokens": 3600,
+      "llm_calls": 2,
+      "cost_usd": 0.010171
+    },
+    "kanolab7": {
+      "input_tokens": 3299,
+      "output_tokens": 301,
+      "total_tokens": 3600,
+      "llm_calls": 2,
+      "cost_usd": 0.009987
+    },
+    "kanolab8": {
+      "input_tokens": 2812,
+      "output_tokens": 277,
+      "total_tokens": 3089,
+      "llm_calls": 2,
+      "cost_usd": 0.008799
+    },
+    "kanolab1": {
+      "input_tokens": 2875,
+      "output_tokens": 262,
+      "total_tokens": 3137,
+      "llm_calls": 2,
+      "cost_usd": 0.008699
+    },
+    "kanolab3": {
+      "input_tokens": 2900,
+      "output_tokens": 276,
+      "total_tokens": 3176,
+      "llm_calls": 2,
+      "cost_usd": 0.008939
+    },
+    "kanolab6": {
+      "input_tokens": 2826,
+      "output_tokens": 274,
+      "total_tokens": 3100,
+      "llm_calls": 2,
+      "cost_usd": 0.008782
+    },
+    "kanolab11": {
+      "input_tokens": 2820,
+      "output_tokens": 275,
+      "total_tokens": 3095,
+      "llm_calls": 2,
+      "cost_usd": 0.008785
+    },
+    "kanolab12": {
+      "input_tokens": 2833,
+      "output_tokens": 261,
+      "total_tokens": 3094,
+      "llm_calls": 2,
+      "cost_usd": 0.008612
+    },
+    "kanolab2": {
+      "input_tokens": 2873,
+      "output_tokens": 285,
+      "total_tokens": 3158,
+      "llm_calls": 2,
+      "cost_usd": 0.009018
+    }
+  },
+  "total": {
+    "input_tokens": 38518,
+    "output_tokens": 3637,
+    "total_tokens": 42155,
+    "llm_calls": 26,
+    "cost_usd": 0.118326
+  }
+}

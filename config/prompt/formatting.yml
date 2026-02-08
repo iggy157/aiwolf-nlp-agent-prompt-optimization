@@ -2,15 +2,17 @@
 # 意味内容は保存しつつ、書式のみを変更する
 #
 # ブロック対応表:
-#   A: instruction.jinja   - 指示
-#   B: identity.jinja      - 話者情報
-#   C: rules.jinja         - ルール
-#   D: game_state.jinja    - 進行状況
-#   E: event.jinja         - イベント履歴
-#   F: history.jinja       - 発言/囁き履歴
-#   G: constraints_*.jinja - 出力制約
-#   H: daily_summary.jinja - 過去の日のサマリー
-#   I: evaluation.jinja    - 評価基準
+#   A: instruction.jinja        - 指示
+#   B: identity.jinja           - 話者情報
+#   C: rules.jinja              - ルール
+#   D: game_state.jinja         - 進行状況
+#   E: event.jinja              - イベント履歴
+#   F: history.jinja            - 発言/囁き履歴
+#   G: constraints.jinja        - 出力制約
+#   H: daily_summary.jinja      - 過去の日のサマリー
+#   I: evaluation.jinja         - 評価基準
+#   J: immediate_context.jinja  - 直近の質問・意見（応答すべき文脈）
+#   K: exit_condition.jinja     - over判定条件
 
 # F0: 非構造（見出しなし、連続テキスト）
 F0:
@@ -27,6 +29,8 @@ F0:
     G: ""
     H: ""
     I: ""
+    J: ""
+    K: ""
   block_sep: "\n"
   block_separator_line: ""
   convert_to_prose: false
@@ -46,6 +50,8 @@ F1:
     G: "FORMAT"
     H: "SUMMARY"
     I: "EVALUATION"
+    J: "CONTEXT"
+    K: "EXIT_CONDITION"
   block_sep: "\n\n"
   block_separator_line: ""
   convert_to_prose: false
@@ -65,6 +71,8 @@ F2:
     G: "FORMAT"
     H: "SUMMARY"
     I: "EVALUATION"
+    J: "CONTEXT"
+    K: "EXIT_CONDITION"
   block_sep: "\n\n"
   block_separator_line: "---"
   convert_to_prose: false
@@ -84,6 +92,8 @@ F3:
     G: "出力形式"
     H: "過去のサマリー"
     I: "評価基準"
+    J: "直近の文脈"
+    K: "終了条件"
   block_sep: "\n\n"
   block_separator_line: ""
   convert_to_prose: false
@@ -103,6 +113,31 @@ F4:
     G: "Format"
     H: "Summary"
     I: "Evaluation"
+    J: "Context"
+    K: "Exit Condition"
   block_sep: "\n\n"
   block_separator_line: ""
   convert_to_prose: true
+
+# F5: XML構造化（Claude/GPT向け推奨）
+# 注: 閉じタグ処理はPromptBuilder側で対応が必要
+F5:
+  show_headings: true
+  heading_prefix: "<"
+  heading_suffix: ">"
+  heading_map:
+    A: "instruction"
+    B: "speaker"
+    C: "rules"
+    D: "game_state"
+    E: "events"
+    F: "history"
+    G: "output_format"
+    H: "summary"
+    I: "evaluation"
+    J: "immediate_context"
+    K: "exit_condition"
+  block_sep: "\n\n"
+  block_separator_line: ""
+  convert_to_prose: false
+  use_xml_closing_tags: true

@@ -95,3 +95,25 @@ class AgentLogger:
             self.logger.info([str(req)])
         else:
             self.logger.info([str(req), res])
+
+    def llm(
+        self,
+        operation: str,
+        prompt: str | None = None,
+        response: str | None = None,
+    ) -> None:
+        """Log LLM interaction (input prompt and output response).
+
+        LLMとのやり取り（入力プロンプトと出力レスポンス）をログ出力.
+
+        Args:
+            operation (str): Operation name (e.g., 'summary', 'utterance_planning')
+            prompt (str | None): Input prompt sent to LLM
+            response (str | None): Response received from LLM
+        """
+        log_entry = ["LLM", operation]
+        if prompt is not None:
+            log_entry.append(prompt)
+        if response is not None:
+            log_entry.append(response)
+        self.logger.info(log_entry)

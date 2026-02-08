@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import logging
+import multiprocessing
 from typing import TYPE_CHECKING, Any
 
 from utils.agent_utils import init_agent_from_packet
@@ -73,7 +74,11 @@ def handle_game_session(
     client: Client,
     config: dict[str, Any],
     name: str,
-) -> None:
+    cost_file_path: str | None = None,
+    cost_file_lock: multiprocessing.Lock | None = None,
+    cost_model_name: str = "",
+    cost_pricing: dict[str, float] | None = None,
+) -> Agent:
     """Handle game session.
 
     ゲームセッションの処理.
@@ -82,6 +87,13 @@ def handle_game_session(
         client (Client): Client instance / クライアントインスタンス
         config (dict[str, Any]): Configuration dictionary / 設定辞書
         name (str): Agent name / エージェント名
+        cost_file_path: Path to cost tracking JSON file / 料金追跡JSONファイルのパス
+        cost_file_lock: Lock for cost file access / 料金ファイルアクセス用ロック
+        cost_model_name: Model name for cost tracking / 料金追跡用モデル名
+        cost_pricing: Pricing dict with "input" and "output" keys / 料金辞書
+
+    Returns:
+        Agent: The agent instance after game completion / ゲーム完了後のエージェントインスタンス
     """
     agent: Agent | None = None
     while True:
@@ -91,6 +103,10 @@ def handle_game_session(
             continue
         if packet.request == Request.INITIALIZE:
             agent = init_agent_from_packet(config, name, packet)
+            agent._cost_file_path = cost_file_path
+            agent._cost_file_lock = cost_file_lock
+            agent._cost_model_name = cost_model_name
+            agent._cost_pricing = cost_pricing
         if not agent:
             raise ValueError(agent, "エージェントが初期化されていません")
         agent.set_packet(packet)
@@ -100,9 +116,18 @@ def handle_game_session(
             client.send(req)
         if packet.request == Request.FINISH:
             break
+    return agent
 
 
-def connect(config: dict[str, Any], idx: int = 1) -> None:
+def connect(
+    config: dict[str, Any],
+    idx: int = 1,
+    token_usage_queue: multiprocessing.Queue | None = None,
+    cost_file_path: str | None = None,
+    cost_file_lock: multiprocessing.Lock | None = None,
+    cost_model_name: str = "",
+    cost_pricing: dict[str, float] | None = None,
+) -> None:
     """Launch an agent.
 
     エージェントを起動する.
@@ -110,6 +135,11 @@ def connect(config: dict[str, Any], idx: int = 1) -> None:
     Args:
         config (dict[str, Any]): Configuration dictionary / 設定辞書
         idx (int): Agent index (default: 1) / エージェントインデックス (デフォルト: 1)
+        token_usage_queue: Queue to send token usage data / トークン使用量データ送信用Queue
+        cost_file_path: Path to cost tracking JSON file / 料金追跡JSONファイルのパス
+        cost_file_lock: Lock for cost file access / 料金ファイルアクセス用ロック
+        cost_model_name: Model name for cost tracking / 料金追跡用モデル名
+        cost_pricing: Pricing dict with "input" and "output" keys / 料金辞書
     """
     name = str(config["agent"]["team"]) + str(idx)
     while True:
@@ -117,7 +147,15 @@ def connect(config: dict[str, Any], idx: int = 1) -> None:
             client = create_client(config)
             connect_to_server(client, name)
             try:
-                handle_game_session(client, config, name)
+                agent = handle_game_session(
+                    client, config, name,
+                    cost_file_path=cost_file_path,
+                    cost_file_lock=cost_file_lock,
+                    cost_model_name=cost_model_name,
+                    cost_pricing=cost_pricing,
+                )
+                if token_usage_queue is not None:
+                    token_usage_queue.put(agent._get_token_usage())
             finally:
                 client.close()
                 logger.info("エージェント %s とゲームサーバの接続を切断しました", name)
@@ -127,6 +165,14 @@ def connect(config: dict[str, Any], idx: int = 1) -> None:
                 name,
             )
             logger.warning(ex)
+            if token_usage_queue is not None:
+                token_usage_queue.put({
+                    "agent_name": name,
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "total_tokens": 0,
+                    "llm_calls": 0,
+                })
 
         if not bool(config["web_socket"]["auto_reconnect"]):
             break

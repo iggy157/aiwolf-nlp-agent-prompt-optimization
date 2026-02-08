@@ -3,6 +3,19 @@
 - 性別: {{ profile.get('gender', info.gender) if profile else info.gender }}
 - 年齢: {{ profile.get('age', info.age) if profile else info.age }}歳
 - 役職: {{ role_name_ja }}
+{% if role_name_ja == '村人' -%}
+- 役職の説明: 特殊な能力を持たない。議論と投票によって人狼の排除を目指す。
+{% elif role_name_ja == '占い師' -%}
+- 役職の説明: 毎晩、自分以外の生存者の一人を選び、その人物が人狼か人間かを知ることができる。
+{% elif role_name_ja == '霊媒師' -%}
+- 役職の説明: その日に処刑が行われた場合、処刑された人物が人狼か人間かを知ることができる。
+{% elif role_name_ja == '騎士' -%}
+- 役職の説明: 毎晩、自分以外の生存者一人を選んで護衛する。護衛先が人狼に襲撃された場合、その襲撃を防ぐ。
+{% elif role_name_ja == '人狼' -%}
+- 役職の説明: 毎晩、仲間の人狼と相談し、村人側の一人を襲撃して脱落させる。昼の議論では正体を隠して村人のふりをする。人狼同士はお互いが誰か知っている。自陣営の勝利のために、偽の役職COや発言の誘導を行うことができる。
+{% elif role_name_ja == '狂人' -%}
+- 役職の説明: 人間だが、人狼側の勝利が自身の勝利となる。特殊な能力は持たないが、占い・霊媒の結果では人間と判定される。人狼が誰かは知らない。自陣営の勝利のために、偽の役職COや発言の誘導を行うことができる。
+{%- endif %}
 {% if profile.get('personality') -%}
 - プロフィール: {{ profile.personality }}
 {% elif info.profile is not none -%}
@@ -22,14 +35,8 @@
 {% if naturalized_profile.team_behavior -%}
 - {{ naturalization_labels.get('team_behavior', 'チームでの役割') }}: {{ naturalized_profile.team_behavior }}
 {% endif -%}
-{% if naturalized_profile.emotional_tendency -%}
-- {{ naturalization_labels.get('emotional_tendency', '感情傾向') }}: {{ naturalized_profile.emotional_tendency }}
-{% endif -%}
 {% if naturalized_profile.uniqueness_tendency -%}
 - {{ naturalization_labels.get('uniqueness_tendency', '独自性志向') }}: {{ naturalized_profile.uniqueness_tendency }}
-{% endif -%}
-{% if naturalized_profile.cognitive_trust_style -%}
-- {{ naturalization_labels.get('cognitive_trust_style', '認知・信頼スタイル') }}: {{ naturalized_profile.cognitive_trust_style }}
 {% endif -%}
 {% if naturalized_profile.conversation_behavior -%}
 - {{ naturalization_labels.get('conversation_behavior', '会話行動パターン') }}: {{ naturalized_profile.conversation_behavior }}

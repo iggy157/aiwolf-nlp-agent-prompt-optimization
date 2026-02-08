@@ -9,7 +9,7 @@
 {% for t in after_talk_history -%}
 {{ t.agent }}: {{ t.text }}
 {% endfor %}
-{%- elif not current_day_summary -%}
+{%- elif request != "whisper" and not current_day_summary -%}
 このゲームにおける最初のセリフです。
 {%- endif %}
 {% if current_day_summary -%}
@@ -52,7 +52,7 @@
 {% for t in after_talk_history -%}
 {{ t.agent }}: {{ t.text }}
 {% endfor %}
-{%- elif not before_talk_history and not before_objective_summaries and not before_subjective_summaries -%}
+{%- elif request != "whisper" and not before_talk_history and not before_objective_summaries and not before_subjective_summaries -%}
 このゲームにおける最初のセリフです。
 {%- endif %}
 
@@ -81,9 +81,13 @@
 {# リアルタイムモードでも生履歴を表示（after_threshold.raw_history=trueの場合） #}
 {% if after_whisper_history -%}
 人狼同士の囁き履歴
+囁き履歴/人狼会議/内部メモの存在を、公開発言で言及・示唆・引用しない。
+次発話の方針を決定する場合に内部的に役立てるのに使用してください。
 {% for w in after_whisper_history -%}
 {{ w.agent }}: {{ w.text }}
 {% endfor %}
+{%- elif request == "whisper" and not current_whisper_summary -%}
+人狼チームにおける最初の囁きです。
 {%- endif %}
 {% if current_whisper_summary -%}
 人狼チームの決定事項（暫定）
@@ -122,6 +126,8 @@
 {% for w in after_whisper_history -%}
 {{ w.agent }}: {{ w.text }}
 {% endfor %}
+{%- elif request == "whisper" and not before_whisper_history and not before_objective_whisper_summaries and not before_subjective_whisper_summaries -%}
+人狼チームにおける最初の囁きです。
 {%- endif %}
 
 {# 今日のwhisperサマリー（存在する場合） #}

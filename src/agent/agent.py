@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import random
 import re
@@ -17,7 +18,6 @@ import yaml
 from dotenv import load_dotenv
 from jinja2 import Environment, FileSystemLoader
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
-from langchain_core.output_parsers import StrOutputParser
 from langchain_anthropic import ChatAnthropic
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_ollama import ChatOllama
@@ -91,6 +91,17 @@ class Agent:
         self.sent_talk_count: int = 0
         self.sent_whisper_count: int = 0
         self.llm_model: BaseChatModel | None = None
+
+        # LLMトークン使用量カウンタ
+        self.total_input_tokens: int = 0
+        self.total_output_tokens: int = 0
+        self.llm_call_count: int = 0
+
+        # リアルタイム料金ファイル出力用
+        self._cost_file_path: str | None = None
+        self._cost_file_lock: Any = None
+        self._cost_model_name: str = ""
+        self._cost_pricing: dict[str, float] | None = None
 
         # 意思決定履歴（divine/guard/vote/attackのLLM応答を保存）
         self.decision_history: dict[str, list[dict[str, Any]]] = {
@@ -1130,12 +1141,12 @@ class Agent:
     ) -> list[str]:
         """Extract sentence openers from talk history.
 
-        発言履歴から語り出し（文頭フレーズ）を抽出する.
+        発言履歴から語り出し（先頭opener_length文字）を抽出する.
 
         Args:
             talks: List of Talk objects to analyze
             max_openers: Maximum number of openers to return
-            opener_length: Maximum character length for each opener
+            opener_length: Character length for each opener (default: 5)
 
         Returns:
             list[str]: List of sentence openers (most recent first)
@@ -1149,13 +1160,8 @@ class Agent:
             if not text:
                 continue
 
-            # 文頭を抽出（句読点で区切るか、指定長さで切る）
-            # 最初の句点（。）、疑問符（？）、感嘆符（！）、または読点（、）まで
-            match = re.match(r"^(.+?)[。？！、]", text)
-            if match:
-                opener = match.group(1)
-            else:
-                opener = text[:opener_length]
+            # 先頭opener_length文字を抽出
+            opener = text[:opener_length]
 
             # 短すぎる語り出しは除外
             if len(opener) < 3:
@@ -1172,13 +1178,13 @@ class Agent:
 
         return openers
 
-    def _get_my_sentence_openers(self, max_openers: int = 5) -> list[str]:
+    def _get_my_sentence_openers(self, max_talks: int = 3) -> list[str]:
         """Get sentence openers from own recent talks and whispers.
 
         自分の直近の発言（talk・whisper両方）から語り出しを抽出する.
 
         Args:
-            max_openers: Maximum number of openers to return
+            max_talks: Maximum number of recent talks to consider
 
         Returns:
             list[str]: List of own sentence openers
@@ -1189,15 +1195,17 @@ class Agent:
         my_talks = [t for t in self.talk_history if t.agent == self.info.agent]
         my_whispers = [t for t in self.whisper_history if t.agent == self.info.agent]
         all_my_utterances = my_talks + my_whispers
-        return self._extract_sentence_openers(all_my_utterances, max_openers=max_openers)
+        # 直近max_talks件に制限
+        recent_utterances = all_my_utterances[-max_talks:] if all_my_utterances else []
+        return self._extract_sentence_openers(recent_utterances, max_openers=max_talks)
 
-    def _get_others_sentence_openers(self, max_openers: int = 5) -> list[str]:
+    def _get_others_sentence_openers(self, max_talks: int = 5) -> list[str]:
         """Get sentence openers from others' recent talks and whispers.
 
         他者の直近の発言（talk・whisper両方）から語り出しを抽出する.
 
         Args:
-            max_openers: Maximum number of openers to return
+            max_talks: Maximum number of recent talks to consider
 
         Returns:
             list[str]: List of others' sentence openers
@@ -1208,7 +1216,9 @@ class Agent:
         others_talks = [t for t in self.talk_history if t.agent != self.info.agent]
         others_whispers = [t for t in self.whisper_history if t.agent != self.info.agent]
         all_others_utterances = others_talks + others_whispers
-        return self._extract_sentence_openers(all_others_utterances, max_openers=max_openers)
+        # 直近max_talks件に制限
+        recent_utterances = all_others_utterances[-max_talks:] if all_others_utterances else []
+        return self._extract_sentence_openers(recent_utterances, max_openers=max_talks)
 
     def _get_high_frequency_words(
         self, min_count: int = 2, max_words: int = 10, min_length: int = 2
@@ -1369,6 +1379,45 @@ class Agent:
 
         return questions[:max_items]
 
+    def _get_responded_to(self) -> str | None:
+        """Get the talk that should be responded to.
+
+        応答すべき発言を取得する。優先順位:
+        1. 自分の名前が含まれている発言の中で一番新しいもの
+        2. 「？」が含まれている発言の中で一番新しいもの
+        3. 直前の発話
+
+        Returns:
+            str | None: The talk to respond to, or None if no talks exist
+        """
+        if not self.info:
+            return None
+
+        today_talks = self._get_talk_history_today()
+        if not today_talks:
+            return None
+
+        # 自分以外の発言のみを対象とする
+        others_talks = [t for t in today_talks if t.agent != self.info.agent]
+        if not others_talks:
+            return None
+
+        my_name = self.info.agent
+
+        # 1. 自分の名前が含まれている発言を逆順で探す
+        for talk in reversed(others_talks):
+            if my_name in talk.text:
+                return f"{talk.agent}: {talk.text}"
+
+        # 2. 「？」が含まれている発言を逆順で探す
+        for talk in reversed(others_talks):
+            if "？" in talk.text or "?" in talk.text:
+                return f"{talk.agent}: {talk.text}"
+
+        # 3. 直前の発話
+        last_talk = others_talks[-1]
+        return f"{last_talk.agent}: {last_talk.text}"
+
     def _build_context_variables(self) -> dict[str, Any]:
         """Build context variables for template rendering.
 
@@ -1478,6 +1527,10 @@ class Agent:
             # 直近の意見・質問（重複回避用）
             "recent_opinions": self._extract_recent_opinions(),
             "recent_questions": self._extract_recent_questions(),
+            # 応答すべき発言
+            "responded_to": self._get_responded_to(),
+            # whisperのタイミング判別用（False=トーク前戦略, True=トーク後襲撃相談）
+            "talk_requested_today": self.talk_requested_today,
         }
 
     def _render_template(self, prompt_template: str, context: dict[str, Any]) -> str:
@@ -1494,6 +1547,129 @@ class Agent:
         """
         template = self.jinja_env.from_string(prompt_template)
         return template.render(**context).strip()
+
+    def _invoke_llm(self, messages: list[BaseMessage]) -> str:
+        """Invoke LLM and track token usage.
+
+        LLMを呼び出し、トークン使用量を追跡する.
+
+        Args:
+            messages: Messages to send to LLM / LLMに送信するメッセージ
+
+        Returns:
+            str: LLM response text / LLMの応答テキスト
+        """
+        if self.llm_model is None:
+            raise ValueError("LLM is not initialized")
+
+        result: AIMessage = self.llm_model.invoke(messages)
+        self.llm_call_count += 1
+
+        usage = getattr(result, "usage_metadata", None)
+        if usage:
+            self.total_input_tokens += usage.get("input_tokens", 0)
+            self.total_output_tokens += usage.get("output_tokens", 0)
+        else:
+            self.agent_logger.logger.debug("usage_metadata not available for this LLM response")
+
+        self._update_cost_file()
+
+        content = result.content
+        if isinstance(content, list):
+            return "".join(
+                block.get("text", "") if isinstance(block, dict) else str(block)
+                for block in content
+            )
+        return str(content)
+
+    def _update_cost_file(self) -> None:
+        """Update the real-time cost tracking JSON file.
+
+        リアルタイム料金追跡JSONファイルを更新する.
+        """
+        if self._cost_file_path is None or self._cost_file_lock is None:
+            return
+
+        self._cost_file_lock.acquire()
+        try:
+            cost_path = Path(self._cost_file_path)
+            if cost_path.exists():
+                with open(self._cost_file_path) as f:
+                    data = json.load(f)
+            else:
+                cost_path.parent.mkdir(parents=True, exist_ok=True)
+                data = {
+                    "model": self._cost_model_name,
+                    "pricing_per_1m_tokens": {
+                        "input_usd": self._cost_pricing["input"] if self._cost_pricing else None,
+                        "output_usd": self._cost_pricing["output"] if self._cost_pricing else None,
+                    },
+                    "agents": {},
+                    "total": {
+                        "input_tokens": 0,
+                        "output_tokens": 0,
+                        "total_tokens": 0,
+                        "llm_calls": 0,
+                        "cost_usd": 0.0,
+                    },
+                }
+
+            input_tokens = self.total_input_tokens
+            output_tokens = self.total_output_tokens
+            cost_usd = 0.0
+            if self._cost_pricing:
+                cost_usd = (
+                    (input_tokens / 1_000_000) * self._cost_pricing["input"]
+                    + (output_tokens / 1_000_000) * self._cost_pricing["output"]
+                )
+
+            data["agents"][self.agent_name] = {
+                "input_tokens": input_tokens,
+                "output_tokens": output_tokens,
+                "total_tokens": input_tokens + output_tokens,
+                "llm_calls": self.llm_call_count,
+                "cost_usd": round(cost_usd, 6),
+            }
+
+            # total を再計算
+            total_input = 0
+            total_output = 0
+            total_calls = 0
+            total_cost = 0.0
+            for agent_data in data["agents"].values():
+                total_input += agent_data["input_tokens"]
+                total_output += agent_data["output_tokens"]
+                total_calls += agent_data["llm_calls"]
+                total_cost += agent_data["cost_usd"]
+
+            data["total"] = {
+                "input_tokens": total_input,
+                "output_tokens": total_output,
+                "total_tokens": total_input + total_output,
+                "llm_calls": total_calls,
+                "cost_usd": round(total_cost, 6),
+            }
+
+            with open(self._cost_file_path, "w") as f:
+                json.dump(data, f, indent=2, ensure_ascii=False)
+        finally:
+            self._cost_file_lock.release()
+
+    def _get_token_usage(self) -> dict[str, Any]:
+        """Get token usage statistics.
+
+        トークン使用量の統計を返す.
+
+        Returns:
+            dict: Token usage statistics / トークン使用量の統計
+        """
+        return {
+            "agent_name": self.agent_name,
+            "input_tokens": self.total_input_tokens,
+            "output_tokens": self.total_output_tokens,
+            "total_tokens": self.total_input_tokens + self.total_output_tokens,
+            "llm_calls": self.llm_call_count,
+        }
 
     def _send_message_to_llm(self, request: Request | None) -> str | None:
         """Send message to LLM and get response (single-turn).
@@ -1539,12 +1715,12 @@ class Agent:
 
             if self._is_single_turn():
                 # Single-turn: invoke LLM with only the current message
-                response = (self.llm_model | StrOutputParser()).invoke([human_message])
+                response = self._invoke_llm([human_message])
                 self.agent_logger.logger.info(["LLM", prompt, response])
             else:
                 # Multi-turn: invoke LLM with conversation history
                 self.llm_message_history.append(human_message)
-                response = (self.llm_model | StrOutputParser()).invoke(self.llm_message_history)
+                response = self._invoke_llm(self.llm_message_history)
                 self.llm_message_history.append(AIMessage(content=response))
                 # マルチターンの場合も同じ形式でログ（送った全履歴, 応答）
                 full_messages = [
@@ -1610,18 +1786,22 @@ class Agent:
                 )
             case "claude":
                 claude_config = self.config["claude"]
-                self.llm_model = ChatAnthropic(
-                    model_name=str(claude_config["model"]),
-                    temperature=float(claude_config["temperature"]),
-                    top_p=float(claude_config.get("top_p", 1.0)),
-                    timeout=None,
-                    stop=None,
-                    api_key=SecretStr(os.environ["CLAUDE_API_KEY"]),
-                )
+                claude_kwargs = {
+                    "model_name": str(claude_config["model"]),
+                    "timeout": None,
+                    "stop": None,
+                    "api_key": SecretStr(os.environ["CLAUDE_API_KEY"]),
+                }
+                if "top_p" in claude_config:
+                    claude_kwargs["top_p"] = float(claude_config["top_p"])
+                else:
+                    claude_kwargs["temperature"] = float(claude_config["temperature"])
+                self.llm_model = ChatAnthropic(**claude_kwargs)
             case _:
                 raise ValueError(model_type, "Unknown LLM type")
         self.llm_model = self.llm_model
-        self._send_message_to_llm(self.request)
+        if not self._is_single_turn():
+            self._send_message_to_llm(self.request)
 
         # Generate naturalized profile if enabled
         self._generate_naturalized_profile()
@@ -1693,8 +1873,7 @@ class Agent:
             prompt = template.render(**context)
 
             # Call LLM
-            response = self.llm_model.invoke([HumanMessage(content=prompt)])
-            response_text = str(response.content)
+            response_text = self._invoke_llm([HumanMessage(content=prompt)])
 
             # Parse YAML from response
             self.naturalized_profile = self._parse_naturalization_response(
@@ -1849,7 +2028,8 @@ class Agent:
             if previous_day >= 0:
                 self._generate_day_summary(previous_day)
 
-        self._send_message_to_llm(self.request)
+        if not self._is_single_turn():
+            self._send_message_to_llm(self.request)
 
     def _generate_day_summary(self, day: int) -> None:
         """Generate summary for a specific day using LLM.
@@ -1938,11 +2118,11 @@ class Agent:
                 return
 
             human_message = HumanMessage(content=prompt)
-            response = (self.llm_model | StrOutputParser()).invoke([human_message])
+            response = self._invoke_llm([human_message])
 
             if response:
                 self.objective_day_summaries[day] = response.strip()
-                self.agent_logger.logger.info(["OBJECTIVE_DAY_SUMMARY", day, response])
+                self.agent_logger.llm(f"objective_day_summary_day{day}", prompt, response)
             else:
                 fallback = "\n".join([f"{t.agent}: {t.text}" for t in talk_history_for_day])
                 self.objective_day_summaries[day] = fallback
@@ -1979,11 +2159,11 @@ class Agent:
                 return
 
             human_message = HumanMessage(content=prompt)
-            response = (self.llm_model | StrOutputParser()).invoke([human_message])
+            response = self._invoke_llm([human_message])
 
             if response:
                 self.subjective_day_summaries[day] = response.strip()
-                self.agent_logger.logger.info(["SUBJECTIVE_DAY_SUMMARY", day, response])
+                self.agent_logger.llm(f"subjective_day_summary_day{day}", prompt, response)
                 # 「短」「中」「長」から次発話の文字数制限を抽出
                 self._extract_utterance_length_from_summary(response)
             else:
@@ -2091,11 +2271,11 @@ class Agent:
                 return
 
             human_message = HumanMessage(content=prompt)
-            response = (self.llm_model | StrOutputParser()).invoke([human_message])
+            response = self._invoke_llm([human_message])
 
             if response:
                 self.objective_whisper_summaries[day] = response.strip()
-                self.agent_logger.logger.info(["OBJECTIVE_WHISPER_SUMMARY", day, response])
+                self.agent_logger.llm(f"objective_whisper_summary_day{day}", prompt, response)
             else:
                 fallback = "\n".join([f"{t.agent}: {t.text}" for t in whisper_history_for_day])
                 self.objective_whisper_summaries[day] = fallback
@@ -2127,11 +2307,11 @@ class Agent:
                 return
 
             human_message = HumanMessage(content=prompt)
-            response = (self.llm_model | StrOutputParser()).invoke([human_message])
+            response = self._invoke_llm([human_message])
 
             if response:
                 self.subjective_whisper_summaries[day] = response.strip()
-                self.agent_logger.logger.info(["SUBJECTIVE_WHISPER_SUMMARY", day, response])
+                self.agent_logger.llm(f"subjective_whisper_summary_day{day}", prompt, response)
             else:
                 fallback = "\n".join([f"{t.agent}: {t.text}" for t in whisper_history_for_day])
                 self.subjective_whisper_summaries[day] = fallback
@@ -2202,12 +2382,12 @@ class Agent:
                 return
 
             human_message = HumanMessage(content=prompt)
-            response = (self.llm_model | StrOutputParser()).invoke([human_message])
+            response = self._invoke_llm([human_message])
 
             if response:
                 self.current_day_summary = response.strip()
-                self.agent_logger.logger.info(
-                    ["REALTIME_DAY_SUMMARY", self.info.day, len(talk_history_today), response]
+                self.agent_logger.llm(
+                    f"realtime_day_summary_day{self.info.day}", prompt, response
                 )
             else:
                 # 失敗時は発言履歴をそのまま保持（フォールバック）
@@ -2276,12 +2456,12 @@ class Agent:
                 return
 
             human_message = HumanMessage(content=prompt)
-            response = (self.llm_model | StrOutputParser()).invoke([human_message])
+            response = self._invoke_llm([human_message])
 
             if response:
                 self.current_whisper_summary = response.strip()
-                self.agent_logger.logger.info(
-                    ["REALTIME_WHISPER_SUMMARY", self.info.day, len(whisper_history_today), response]
+                self.agent_logger.llm(
+                    f"realtime_whisper_summary_day{self.info.day}", prompt, response
                 )
             else:
                 # 失敗時はwhisper履歴をそのまま保持（フォールバック）
@@ -2300,6 +2480,146 @@ class Agent:
                 "Failed to generate realtime whisper summary, using fallback",
             )
 
+    def _execute_utterance_planning(self, request_type: str) -> dict[str, Any] | None:
+        """Execute utterance planning before talk/whisper.
+
+        talk/whisper前に発話プランニングを実行する.
+
+        Args:
+            request_type: "talk" or "whisper"
+
+        Returns:
+            dict with planning results or None if failed.
+            Keys: approach, length, feeling, desire, utterance (optional)
+        """
+        prompt_template = self.config.get("prompt", {}).get("utterance_planning")
+        if not prompt_template:
+            self.agent_logger.logger.warning("utterance_planning prompt not found in config")
+            return None
+
+        try:
+            context = self._build_context_variables()
+            context["request"] = request_type
+            prompt = self._render_template(prompt_template, context)
+
+            if self.llm_model is None:
+                self.agent_logger.logger.error("LLM is not initialized for utterance planning")
+                return None
+
+            human_message = HumanMessage(content=prompt)
+            response = self._invoke_llm([human_message])
+
+            self.agent_logger.llm(f"utterance_planning_{request_type}", prompt, response)
+
+            if not response:
+                return None
+
+            # Parse YAML from response
+            return self._parse_planning_yaml(response)
+        except Exception:
+            self.agent_logger.logger.exception("Failed to execute utterance planning")
+            return None
+
+    def _parse_planning_yaml(self, response: str) -> dict[str, Any] | None:
+        """Parse YAML output from utterance planning.
+
+        utterance_planningのYAML出力をパースする.
+
+        Args:
+            response: LLM response containing YAML
+
+        Returns:
+            Parsed dict or None if failed
+        """
+        # Extract YAML block from markdown code fence
+        yaml_match = re.search(r"```yaml\s*(.*?)\s*```", response, re.DOTALL)
+        if yaml_match:
+            yaml_content = yaml_match.group(1)
+        else:
+            # Try to parse entire response as YAML
+            yaml_content = response
+
+        try:
+            result = yaml.safe_load(yaml_content)
+            if isinstance(result, dict):
+                return result
+        except yaml.YAMLError:
+            self.agent_logger.logger.warning("Failed to parse planning YAML: %s", yaml_content)
+        return None
+
+    def _send_message_to_llm_with_planning(
+        self, request: Request | None, planning_result: dict[str, Any] | None
+    ) -> str | None:
+        """Send message to LLM with planning context.
+
+        プランニング結果をコンテキストに含めてLLMにメッセージを送信する.
+
+        Args:
+            request: The request type
+            planning_result: Planning result dict to inject into context
+
+        Returns:
+            LLM response or None
+        """
+        if request is None:
+            return None
+
+        request_key = request.lower()
+
+        # Get prompt template
+        if self.prompt_manager and request_key in self.prompt_manager.targets:
+            prompt_template = self.prompt_manager.get_template(request_key)
+            if prompt_template is None:
+                if request_key not in self.config["prompt"]:
+                    return None
+                prompt_template = self.config["prompt"][request_key]
+        else:
+            if request_key not in self.config["prompt"]:
+                return None
+            prompt_template = self.config["prompt"][request_key]
+
+        if float(self.config["llm"]["sleep_time"]) > 0:
+            sleep(float(self.config["llm"]["sleep_time"]))
+
+        # Build context and inject planning results
+        context = self._build_context_variables()
+        context["request"] = request_key
+        if planning_result:
+            context["planning_approach"] = planning_result.get("approach")
+            context["planning_intention"] = planning_result.get("intention")
+            context["planning_length"] = planning_result.get("length")
+            context["planning_feeling"] = planning_result.get("feeling")
+            context["planning_desire"] = planning_result.get("desire")
+            # Update max_chars based on planning length
+            length_map = {"短": 30, "中": 100, "長": 200}
+            if planning_result.get("length") in length_map:
+                context["max_chars"] = length_map[planning_result["length"]]
+
+        prompt = self._render_template(prompt_template, context)
+        if self.llm_model is None:
+            self.agent_logger.logger.error("LLM is not initialized")
+            return None
+        try:
+            human_message = HumanMessage(content=prompt)
+
+            if self._is_single_turn():
+                response = self._invoke_llm([human_message])
+                self.agent_logger.logger.info(["LLM", prompt, response])
+            else:
+                self.llm_message_history.append(human_message)
+                response = self._invoke_llm(self.llm_message_history)
+                self.llm_message_history.append(AIMessage(content=response))
+                full_messages = [
+                    {"role": "human" if isinstance(m, HumanMessage) else "ai", "content": m.content}
+                    for m in self.llm_message_history[:-1]
+                ]
+                self.agent_logger.logger.info(["LLM", full_messages, response])
+        except Exception:
+            self.agent_logger.logger.exception("Failed to send message to LLM")
+            return None
+        else:
+            return response
+
     def whisper(self) -> str:
         """Return response to whisper request.
 
@@ -2313,7 +2633,27 @@ class Agent:
             self._generate_realtime_day_summary()
             self._generate_realtime_whisper_summary()
 
-        response = self._send_message_to_llm(self.request)
+        # 発話プランニングを実行
+        planning_result = self._execute_utterance_planning("whisper")
+
+        if planning_result:
+            approach = planning_result.get("approach", "")
+            # exit → "over"を返す
+            if approach == "exit":
+                self.agent_logger.logger.info(["PLANNING_EXIT", "whisper", planning_result])
+                self.sent_whisper_count = len(self.whisper_history)
+                return "over"
+            # emotion_only → utteranceを返す
+            if approach == "emotion_only":
+                utterance = planning_result.get("utterance", "")
+                if utterance:
+                    self.agent_logger.logger.info(["PLANNING_EMOTION_ONLY", "whisper", utterance])
+                    self.sent_whisper_count = len(self.whisper_history)
+                    return utterance
+                # utteranceが空の場合はフォールバック
+
+        # プランニング結果を含めてtalk/whisperプロンプトを呼び出す
+        response = self._send_message_to_llm_with_planning(self.request, planning_result)
         self.sent_whisper_count = len(self.whisper_history)
         return response or ""
 
@@ -2337,7 +2677,27 @@ class Agent:
                     self._generate_whisper_summary(self.info.day)
         self.talk_requested_today = True
 
-        response = self._send_message_to_llm(self.request)
+        # 発話プランニングを実行
+        planning_result = self._execute_utterance_planning("talk")
+
+        if planning_result:
+            approach = planning_result.get("approach", "")
+            # exit → "over"を返す
+            if approach == "exit":
+                self.agent_logger.logger.info(["PLANNING_EXIT", "talk", planning_result])
+                self.sent_talk_count = len(self.talk_history)
+                return "over"
+            # emotion_only → utteranceを返す
+            if approach == "emotion_only":
+                utterance = planning_result.get("utterance", "")
+                if utterance:
+                    self.agent_logger.logger.info(["PLANNING_EMOTION_ONLY", "talk", utterance])
+                    self.sent_talk_count = len(self.talk_history)
+                    return utterance
+                # utteranceが空の場合はフォールバック
+
+        # プランニング結果を含めてtalk/whisperプロンプトを呼び出す
+        response = self._send_message_to_llm_with_planning(self.request, planning_result)
         self.sent_talk_count = len(self.talk_history)
         return response or ""
 
@@ -2346,7 +2706,51 @@ class Agent:
 
         昼終了リクエストに対する処理を行う.
         """
-        self._send_message_to_llm(self.request)
+        pass
+
+    def _extract_decision_target(self, response: str | None, action: str) -> str | None:
+        """Extract target agent name from JSON CoT response.
+
+        JSON CoT形式のレスポンスからターゲットエージェント名を抽出する.
+
+        Args:
+            response: LLM response string / LLMのレスポンス文字列
+            action: Action type for logging (vote/divine/guard/attack)
+
+        Returns:
+            str | None: Extracted agent name, or None if extraction failed
+        """
+        if not response:
+            return None
+
+        # 1. ```json ... ``` フェンスからJSONパース
+        fence_match = re.search(r"```json\s*(\{.*?\})\s*```", response, re.DOTALL)
+        if fence_match:
+            try:
+                data = json.loads(fence_match.group(1))
+                reason = data.get("reason", "")
+                target = data.get("target", "")
+                if reason:
+                    self.agent_logger.logger.info(
+                        "[%s] reason: %s", action, reason
+                    )
+                if target:
+                    return str(target).strip()
+            except (json.JSONDecodeError, AttributeError):
+                pass
+
+        # 2. フェンスなしの "target": "名前" を正規表現で抽出
+        target_match = re.search(r'"target"\s*:\s*"([^"]+)"', response)
+        if target_match:
+            reason_match = re.search(r'"reason"\s*:\s*"([^"]+)"', response)
+            if reason_match:
+                self.agent_logger.logger.info(
+                    "[%s] reason: %s", action, reason_match.group(1)
+                )
+            return target_match.group(1).strip()
+
+        # 3. フォールバック: 生レスポンスをそのまま返す
+        return response.strip() or None
 
     def divine(self) -> str:
         """Return response to divine request.
@@ -2357,7 +2761,10 @@ class Agent:
             str: Agent name to divine / 占い対象のエージェント名
         """
         response = self._send_message_to_llm(self.request)
-        target = response or random.choice(self.get_alive_agents())  # noqa: S311
+        target = self._extract_decision_target(response, "divine")
+        alive_agents = self.get_alive_agents()
+        if not target or target not in alive_agents:
+            target = random.choice(alive_agents)  # noqa: S311
         # decision_historyに保存
         if self.info:
             self.decision_history["divine"].append({
@@ -2375,7 +2782,10 @@ class Agent:
             str: Agent name to guard / 護衛対象のエージェント名
         """
         response = self._send_message_to_llm(self.request)
-        target = response or random.choice(self.get_alive_agents())  # noqa: S311
+        target = self._extract_decision_target(response, "guard")
+        alive_agents = self.get_alive_agents()
+        if not target or target not in alive_agents:
+            target = random.choice(alive_agents)  # noqa: S311
         # decision_historyに保存
         if self.info:
             self.decision_history["guard"].append({
@@ -2393,7 +2803,10 @@ class Agent:
             str: Agent name to vote / 投票対象のエージェント名
         """
         response = self._send_message_to_llm(self.request)
-        target = response or random.choice(self.get_alive_agents())  # noqa: S311
+        target = self._extract_decision_target(response, "vote")
+        alive_agents = self.get_alive_agents()
+        if not target or target not in alive_agents:
+            target = random.choice(alive_agents)  # noqa: S311
         # decision_historyに保存
         if self.info:
             self.decision_history["vote"].append({
@@ -2411,7 +2824,10 @@ class Agent:
             str: Agent name to attack / 襲撃対象のエージェント名
         """
         response = self._send_message_to_llm(self.request)
-        target = response or random.choice(self.get_alive_agents())  # noqa: S311
+        target = self._extract_decision_target(response, "attack")
+        alive_agents = self.get_alive_agents()
+        if not target or target not in alive_agents:
+            target = random.choice(alive_agents)  # noqa: S311
         # decision_historyに保存
         if self.info:
             self.decision_history["attack"].append({
@@ -2425,6 +2841,15 @@ class Agent:
 
         ゲーム終了リクエストに対する処理を行う.
         """
+        usage = self._get_token_usage()
+        self.agent_logger.logger.info(
+            "Token usage for %s: input=%d, output=%d, total=%d, calls=%d",
+            usage["agent_name"],
+            usage["input_tokens"],
+            usage["output_tokens"],
+            usage["total_tokens"],
+            usage["llm_calls"],
+        )
 
     @timeout
     def action(self) -> str | None:  # noqa: C901, PLR0911

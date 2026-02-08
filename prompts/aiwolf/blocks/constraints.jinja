@@ -1,63 +1,40 @@
-{# 積み上げ式 constraints: weak → format → meta → len → nodupe #}
+{# G: 出力制約（純粋な書式・スタイル制約のみ） #}
 {% if intensity in ['weak', 'format', 'meta', 'len', 'nodupe'] %}
-口頭でのセリフとして自然な形になるように、以下のことは避けてください。
-- 議論上不自然な名指し・無闇な名指し
-- 無闇な質問、一度に複数の人に質問する行為
-- 抽象的な議論の繰り返し
-- 他者の提案や意見を無視すること
-- 誰か一人に話題が集中しすぎること
-上記は必ず避けなさい。
-{% endif %}
-{% if intensity in ['format', 'meta', 'len', 'nodupe'] %}
-セリフに「」や : などの記号は含めないでください。
-{% endif %}
-{% if intensity in ['meta', 'len', 'nodupe'] %}
-メタ発言（「私はAIです」「○○は出力できません」など）は禁止です。
-{% endif %}
-{% if intensity in ['len', 'nodupe'] %}
-文字数は{{ max_chars | default(50~150) }}字程度を目安にしてください。
-{% endif %}
-{% if intensity == 'nodupe' %}
-他者や自分の過去の発言と重複した語り出しを避けてください。
-{% if my_sentence_openers %}
-あなたが既に使った語り出し（使用禁止）:
-{% for opener in my_sentence_openers -%}
-- 「{{ opener }}...」
-{% endfor %}
-{% endif %}
-{% if others_sentence_openers %}
-他者が直近で使った語り出し（避けるべき）:
-{% for opener in others_sentence_openers -%}
-- 「{{ opener }}...」
-{% endfor %}
-{% endif %}
-{% if high_frequency_words %}
-あなたが頻繁に使っている語彙（語り出しでの使用を避ける）:
-{% for word, count in high_frequency_words -%}
-- 「{{ word }}」（{{ count }}回使用）
-また、これ以上議論の必要が無いと感じた場合や、追加の意見や提案に新規性を持たせるのが難しいと判断した場合は適切に「over」出力で議論をあがってください。
-議論の間延びを防ぎます。
-{% endfor %}
-{% endif %}
-{# 直近の意見・質問に基づく重複回避 #}
-{% if recent_opinions or recent_questions %}
-以下は直近で出された意見や質問です：
-{% if recent_opinions %}
-【直近の意見】
-{% for opinion in recent_opinions %}
-- {{ opinion }}
-{% endfor %}
-{% endif %}
-{% if recent_questions %}
-【直近の質問】
-{% for question in recent_questions %}
-- {{ question }}
-{% endfor %}
+<output_style>
+- 名指しは文脈上自然な場合のみ使用
+- 新しい視点か具体例を含める
+- 相手の発言を踏まえて応答する
+</output_style>
 {% endif %}
 
-これらのリストに含まれる内容と実質的に過不足のない発言は避けてください。
-- 何らかの意見を言うなら、上記にない新規性を重視すること
-- 同調や感情表現であれば、指定された文字数で多くは語らないこと
-- 特にプラスで言いたいことがなければ、「over」出力か相槌のみの出力を適切に使うこと
+{% if intensity in ['format', 'meta', 'len', 'nodupe'] %}
+<format_rules>
+セリフに「」や : や・は含めない。箇条書きはしない。
+</format_rules>
 {% endif %}
+
+{% if intensity in ['meta', 'len', 'nodupe'] %}
+<prohibited>
+メタ発言（「私はAIです」「○○は出力できません」など）は禁止。
+</prohibited>
+{% endif %}
+
+{% if intensity in ['len', 'nodupe'] %}
+<length>
+文字数: {{ max_chars | default("50〜150") }}字程度。
+</length>
+{% endif %}
+
+{% if intensity == 'nodupe' %}
+<avoid_duplication>
+{% if my_sentence_openers %}
+自分の既出語り出し（使用禁止）: {{ my_sentence_openers | join('、') }}
+{% endif %}
+{% if others_sentence_openers %}
+他者の直近語り出し（避ける）: {{ others_sentence_openers | join('、') }}
+{% endif %}
+{% if high_frequency_words %}
+頻出語彙（語り出しで避ける）: {% for word, count in high_frequency_words %}{{ word }}{% if not loop.last %}、{% endif %}{% endfor %}
+{% endif %}
+</avoid_duplication>
 {% endif %}

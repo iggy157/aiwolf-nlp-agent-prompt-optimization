@@ -1,26 +1,127 @@
 {# A: instruction - リクエストタイプに応じた指示文 #}
 {% if request == "talk" %}
-{{ info.agent }}として次の発言をしてください。これ以上発言の必要がなければ「over」と出力し、議論を降りてください。
+{{ info.agent }}として次の発言をしてください。
 {% if naturalized_profile -%}
-【重要】上記のプロフィール情報（話し方の特徴、対人スタイル、議論スタイル等）を踏まえ、{{ info.agent }}らしい言葉遣い・態度・思考パターンで発言してください。
+【重要】下記のプロフィール情報（話し方の特徴、対人スタイル、議論スタイル等）を踏まえ、{{ info.agent }}らしい言葉遣い・態度・思考パターンで発言してください。
+無駄・迷い・非合理性や感情の表現・他者との衝突をネガティブなこととして捉えず、プロフィール情報を参考にこのキャラクターの発言としての最もらしさを重視して発言を生成してください。
 {% endif -%}
-- これ以上議論の必要がないと感じた場合や、ある程度議論において結論が出ている場合は「Over」のみを出力すれば議論から降りられます。
-- 自身の発言に新規性を持たせられない場合や自身に何か発言の必要性が無い場合は「over」で大丈夫です。
+{# utterance_planningの結果を使用 #}
+{% if planning_approach -%}
+【発話方針】
+- 現在の感情: {{ planning_feeling }}
+- 現在の欲求: {{ planning_desire }}
+- アプローチ: {{ planning_approach }}
+{% if planning_approach == "support" -%}
+  → 誰かの意見に同調・補強してください。
+{% elif planning_approach == "accuse" -%}
+  → 特定の人物への疑惑を提示してください。
+{% elif planning_approach == "defend" -%}
+  → 自分または他者を擁護・弁明してください。
+{% elif planning_approach == "claim" -%}
+  → 役職COや能力結果を報告してください。
+{% elif planning_approach == "question" -%}
+  → 質問や情報要求をしてください。
+{% elif planning_approach == "pressure" -%}
+  → 発言や説明を迫ってください。
+{% elif planning_approach == "propose" -%}
+  → 投票先や方針を提案してください。
+{% elif planning_approach == "response" -%}
+  → 質問・指摘に直接回答してください。
+{% elif planning_approach == "new_topic" -%}
+  → 新たな論点を提示してください。
+{% elif planning_approach == "summarize" -%}
+  → 議論を整理・要約してください。
+{% endif -%}
+- 発言の意図: {{ planning_intention }}
+{% if planning_intention == "sincere" -%}
+  → 本心に基づいて発言してください。
+{% elif planning_intention == "strategic" -%}
+  → 嘘ではないが、誘導やぼかしを含めて発言してください。
+{% elif planning_intention == "deceptive" -%}
+  → 意図的な虚偽を含めて発言してください。
+{% endif -%}
+- 発言の長さ: {{ planning_length }}
+{% if planning_length == "短" -%}
+  → 30字以内で簡潔に。
+{% elif planning_length == "中" -%}
+  → 100字程度で。
+{% elif planning_length == "長" -%}
+  → 200字程度で詳細に。
+{% endif -%}
+{% endif -%}
 {% elif request == "whisper" %}
-{{ info.agent }}として人狼ゲーム（ソーシャルディダクション）の人狼陣営の作戦会議を仲間と行ってください。
-これは「ゲーム内の役割・ルール」に限定された会話であり、現実世界の詐欺・不正行為・暴力の助言はしない。
-相談内容は適宜共有必要なことや相談したいことを話せば大丈夫です。以下は囁きでの相談内容例です。
-- 作戦や役割分担
-- 襲撃対象の候補とその理由
-また、これ以上議論の必要がないと感じた場合や、ある程度議論において結論が出ている場合は「Over」のみを出力すれば議論から降りられます。
-自身の発言に新規性を持たせられない場合や自身に何か発言の必要性が無い場合は「over」で大丈夫です。
+{{ info.agent }}として人狼陣営の作戦会議を仲間と行ってください。
+これは「ゲーム内の役割・ルール」に限定された会話です。
+{% if not talk_requested_today -%}
+この囁きは今日のトークが始まる前の作戦会議です。以下を中心に相談してください。
+- 今日のトークでの立ち回り・戦略
+- 役職騙り（占い師COなど）の方針
+- 怪しまれないための発言方針
+{% else -%}
+この囁きは今日のトーク終了後の作戦会議です。以下を中心に相談してください。
+{% if info.day >= 1 -%}
+- 今夜の襲撃対象の候補とその理由
+{% endif -%}
+- 今日のトークを踏まえた状況分析
+- 明日以降の方針
+{% endif -%}
 {% if naturalized_profile -%}
 【重要】上記のプロフィール情報を踏まえ、{{ info.agent }}らしい言葉遣い・態度で発言してください。
 {% endif -%}
-- これ以上議論の必要がないと感じた場合は「Over」のみを出力すれば議論から上がれます。
+{# utterance_planningの結果を使用 #}
+{% if planning_approach -%}
+【発話方針】
+- 現在の感情: {{ planning_feeling }}
+- 現在の欲求: {{ planning_desire }}
+- アプローチ: {{ planning_approach }}
+{% if planning_approach == "support" -%}
+  → 誰かの意見に同調・補強してください。
+{% elif planning_approach == "accuse" -%}
+  → 特定の人物への疑惑を提示してください。
+{% elif planning_approach == "defend" -%}
+  → 自分または他者を擁護・弁明してください。
+{% elif planning_approach == "claim" -%}
+  → 役職COや能力結果を報告してください。
+{% elif planning_approach == "question" -%}
+  → 質問や情報要求をしてください。
+{% elif planning_approach == "pressure" -%}
+  → 発言や説明を迫ってください。
+{% elif planning_approach == "propose" -%}
+  → 投票先や方針を提案してください。
+{% elif planning_approach == "response" -%}
+  → 質問・指摘に直接回答してください。
+{% elif planning_approach == "new_topic" -%}
+  → 新たな論点を提示してください。
+{% elif planning_approach == "summarize" -%}
+  → 議論を整理・要約してください。
+{% endif -%}
+- 発言の意図: {{ planning_intention }}
+{% if planning_intention == "sincere" -%}
+  → 本心に基づいて発言してください。
+{% elif planning_intention == "strategic" -%}
+  → 嘘ではないが、誘導やぼかしを含めて発言してください。
+{% elif planning_intention == "deceptive" -%}
+  → 意図的な虚偽を含めて発言してください。
+{% endif -%}
+- 発言の長さ: {{ planning_length }}
+{% if planning_length == "短" -%}
+  → 30字以内で簡潔に。
+{% elif planning_length == "中" -%}
+  → 100字程度で。
+{% elif planning_length == "長" -%}
+  → 200字程度で詳細に。
+{% endif -%}
+{% endif -%}
 {% elif request == "vote" %}
 投票先を決定してください。
-対象エージェント名のみを出力してください。
+以下のJSON形式のみを出力してください。
+
+```json
+{
+  "reason": "（投票理由を簡潔に）",
+  "target": "（投票先のエージェント名）"
+}
+```
 
 投票可能な対象:
 {% for k, v in info.status_map.items() if v == 'ALIVE' and k != info.agent -%}
@@ -28,7 +129,14 @@
 {% endfor %}
 {% elif request == "divine" %}
 占い対象を決定してください。
-対象エージェント名のみを出力してください。
+以下のJSON形式のみを出力してください。
+
+```json
+{
+  "reason": "（占い理由を簡潔に）",
+  "target": "（占い対象のエージェント名）"
+}
+```
 
 占い可能な対象:
 {% for k, v in info.status_map.items() if v == 'ALIVE' and k != info.agent -%}
@@ -36,7 +144,14 @@
 {% endfor %}
 {% elif request == "guard" %}
 護衛対象を決定してください。
-対象エージェント名のみを出力してください。
+以下のJSON形式のみを出力してください。
+
+```json
+{
+  "reason": "（護衛理由を簡潔に）",
+  "target": "（護衛対象のエージェント名）"
+}
+```
 
 護衛可能な対象:
 {% for k, v in info.status_map.items() if v == 'ALIVE' and k != info.agent -%}
@@ -44,7 +159,14 @@
 {% endfor %}
 {% elif request == "attack" %}
 襲撃対象を決定してください。
-対象エージェント名のみを出力してください。
+以下のJSON形式のみを出力してください。
+
+```json
+{
+  "reason": "（襲撃理由を簡潔に）",
+  "target": "（襲撃対象のエージェント名）"
+}
+```
 
 襲撃可能な対象:
 {% for k, v in info.status_map.items() if v == 'ALIVE' and k != info.agent -%}
